@@ -1,0 +1,252 @@
+{
+ "addon": "Cat Toy",
+ "folder": "CatToy",
+ "tests": [
+  {
+   "id": "cattoy-cooldown-fight",
+   "rev": 1,
+   "kind": "new",
+   "priority": 1,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "The white circle shows your global cooldown in a fight",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 5,
+    "difficulty": 2,
+    "travel": 0,
+    "group": 0
+   },
+   "proof": [
+    "fight:3"
+   ],
+   "ask": "Which class did you play, and did the circle end too early, too late or just right?",
+   "steps": [
+    "Attack a creature.",
+    "Use several instant abilities one after the other.",
+    "Watch the white circle inside the ring."
+   ],
+   "expect": "The white circle starts full with every ability and is gone when you can press the next one. It also works on the very first ability of the fight."
+  },
+  {
+   "id": "cattoy-cast-fight",
+   "rev": 1,
+   "kind": "new",
+   "priority": 1,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "The gold circle fills while you cast",
+   "needs": "A class with cast time spells",
+   "effort": {
+    "minutes": 8,
+    "difficulty": 2,
+    "travel": 0,
+    "group": 0
+   },
+   "proof": [
+    "fight:3"
+   ],
+   "ask": "Which spell did you cast, and did the circle and the cast bar end together?",
+   "steps": [
+    "Cast a spell with a cast time in a fight.",
+    "Let a creature hit you while you cast.",
+    "Move to break off a cast.",
+    "Press a second spell while the first is still being cast."
+   ],
+   "expect": "The circle closes exactly when the spell goes off, follows delays from being hit, and is gone at once when a cast is broken off. A second key press doesn't clear it."
+  },
+  {
+   "id": "cattoy-channel",
+   "rev": 1,
+   "kind": "new",
+   "priority": 2,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "The blue circle runs out while you channel",
+   "needs": "A class with a channeled spell, or a bandage",
+   "effort": {
+    "minutes": 5,
+    "difficulty": 2,
+    "travel": 0,
+    "group": 0
+   },
+   "ask": "Which spell did you channel?",
+   "steps": [
+    "Channel a spell to the end.",
+    "Start the same channel again before the first one is over."
+   ],
+   "expect": "The blue circle runs out with the channel. Starting again gives a new full circle."
+  },
+  {
+   "id": "cattoy-camera",
+   "rev": 1,
+   "kind": "new",
+   "priority": 1,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "The ring while you turn the camera",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 3,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "ask": "Did the pointer come back inside the faint ring, with the left and with the right button?",
+   "steps": [
+    "Hold the right mouse button and turn the camera.",
+    "Hold the left mouse button and look around.",
+    "Let go, then turn with the keyboard while you move the mouse."
+   ],
+   "expect": "With a button held a faint ring stays where the pointer comes back. With the keyboard the ring keeps following the mouse at full strength."
+  },
+  {
+   "id": "cattoy-shake",
+   "rev": 1,
+   "kind": "new",
+   "priority": 2,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "Shake the mouse to find it",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 8,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "ask": "How often did it go off without shaking?",
+   "steps": [
+    "Set \"When it shows\" to \"In a fight\".",
+    "Out of a fight, shake the mouse quickly from side to side.",
+    "Play for a few minutes as usual."
+   ],
+   "expect": "A big ring closes in on the pointer when you shake it, and never when you only move the mouse as usual."
+  },
+  {
+   "id": "cattoy-when",
+   "rev": 1,
+   "kind": "new",
+   "priority": 2,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "Always, in a fight, or with a button held",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 6,
+    "difficulty": 2,
+    "travel": 0,
+    "group": 0
+   },
+   "proof": [
+    "fight:1"
+   ],
+   "ask": "Did it ever stay on the screen, or stay away, when it shouldn't?",
+   "steps": [
+    "Try all three choices under \"When it shows\".",
+    "Start and end a fight with each of them."
+   ],
+   "expect": "The ring comes and goes as chosen, also right after a loading screen."
+  },
+  {
+   "id": "cattoy-looks",
+   "rev": 1,
+   "kind": "new",
+   "priority": 2,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "All six looks, big and small",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 6,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "proof": [
+    "window:CatToyWindow=the Cat Toy settings",
+    "picture"
+   ],
+   "ask": "Which look looks worst, and at what size?",
+   "steps": [
+    "Open /cattoy and click through the six looks.",
+    "Set the size to 32 and to 96, and the thickness to 1 and to 8.",
+    "Look at the ring in a bright and in a dark place."
+   ],
+   "expect": "Every look is clean and round, the circles never lie on top of each other, and the ring is easy to see in both places."
+  },
+  {
+   "id": "cattoy-smooth",
+   "rev": 1,
+   "kind": "new",
+   "priority": 1,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "The ring stays on the pointer",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 5,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "ask": "Roughly how many frames a second did you have, and did the ring lag behind?",
+   "steps": [
+    "Move the mouse fast in a busy place, such as a city or a big fight.",
+    "Change the game's UI scale and look again."
+   ],
+   "expect": "The ring stays on the tip of the pointer and doesn't stutter. The game doesn't get slower."
+  },
+  {
+   "id": "cattoy-window",
+   "rev": 1,
+   "kind": "new",
+   "priority": 2,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "The settings window",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 4,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "proof": [
+    "window:CatToyWindow=the Cat Toy settings"
+   ],
+   "ask": "Is any text cut off or hard to read? Which?",
+   "steps": [
+    "Open /cattoy.",
+    "Move the mouse over the picture and press the Try it buttons.",
+    "Drag the window, close it with Escape and open it from the minimap button."
+   ],
+   "expect": "The ring in the picture follows your mouse and shows each change at once. Nothing is cut off or overlaps."
+  },
+  {
+   "id": "cattoy-off",
+   "rev": 1,
+   "kind": "new",
+   "priority": 3,
+   "version": "0.1.0",
+   "added": "2026-12-26",
+   "title": "Switched off is really off",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 4,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "proof": [
+    "reload"
+   ],
+   "ask": "Were your settings still the same?",
+   "steps": [
+    "Type /cattoy off and play for a while.",
+    "Reload the game with /reload, then type /cattoy on."
+   ],
+   "expect": "Nothing of Cat Toy shows while it is off, also after the reload. It comes back with your own settings."
+  }
+ ]
+}

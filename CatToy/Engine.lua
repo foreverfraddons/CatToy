@@ -69,7 +69,7 @@ function E.ReadCool()
 end
 
 ---------------------------------------------------------------- casts
-local guid
+local guid, bar -- which cast, which channel
 local function timed(kind, durFn, infoFn)
   local obj = durFn and durFn("player")
   if obj then return ring:Cast(kind, obj) end
@@ -81,28 +81,33 @@ end
 local function cast() return timed("cast", UnitCastingDuration, UnitCastingInfo) end
 local function channel() return timed("channel", UnitChannelDuration, UnitChannelInfo) end
 function E.ReadCast()
-  guid = nil
+  guid, bar = nil, nil
   if not (cast() or channel()) then ring:Stop() end
 end
 
 local function mine(id) -- does this event belong to the cast we show?
-  if guid == nil or id == nil or T.Hidden(id) or T.Hidden(guid) then return true end
+  if T.Hidden(id) or T.Hidden(guid) or guid == nil or id == nil then return true end
   return id == guid
 end
 local SPELL = {
   SPELL_UPDATE_COOLDOWN = function() E.ReadCool() end,
   UNIT_SPELLCAST_START = function(_, id) if cast() then guid = id else guid = nil end end,
   UNIT_SPELLCAST_DELAYED = function(_, id) if ring.kind == "cast" and mine(id) then cast() end end,
-  UNIT_SPELLCAST_CHANNEL_START = function() guid = nil channel() end,
+  UNIT_SPELLCAST_CHANNEL_START = function(_, _, _, b) guid, bar = nil, b channel() end,
   UNIT_SPELLCAST_CHANNEL_UPDATE = function() if ring.kind == "channel" then channel() end end,
-  UNIT_SPELLCAST_CHANNEL_STOP = function() if ring.kind == "channel" then ring:Stop() end end,
+  UNIT_SPELLCAST_CHANNEL_STOP = function(_, _, _, _, b)
+    if ring.kind ~= "channel" then return end
+    -- the end of an older channel must not clear the new one
+    if type(b) == "number" and type(bar) == "number" and not T.Hidden(b) and not T.Hidden(bar) and b ~= bar then return end
+    ring:Stop()
+  end,
 }
 local function over(_, id) if ring.kind == "cast" and mine(id) then guid = nil ring:Stop() end end
 SPELL.UNIT_SPELLCAST_STOP = over
 SPELL.UNIT_SPELLCAST_INTERRUPTED = over
 -- FAILED also comes for a second key pressed during a cast; only the shown cast counts
-SPELL.UNIT_SPELLCAST_FAILED = function(_, id) if guid ~= nil and not T.Hidden(id) and not T.Hidden(guid) and id == guid then over(_, id) end end
-spells:SetScript("OnEvent", function(_, event, unit, id) SPELL[event](unit, id) end)
+SPELL.UNIT_SPELLCAST_FAILED = function(_, id) if not T.Hidden(id) and not T.Hidden(guid) and guid ~= nil and id == guid then over(_, id) end end
+spells:SetScript("OnEvent", function(_, event, ...) SPELL[event](...) end)
 
 local function listen(on)
   if on == listening then return end
@@ -123,7 +128,10 @@ local function pointer()
   local x, y = GetCursorPosition()
   return x / s, y / s
 end
-local function camera() return E.look or E.turn or IsMouselooking() end
+-- left drag looks, right drag turns; turning with the keyboard leaves the pointer free
+local function camera()
+  return IsMouselooking() or E.look and IsMouseButtonDown("LeftButton") or E.turn and IsMouseButtonDown("RightButton")
+end
 
 local function frame(_, dt)
   local now = GetTime()
@@ -140,8 +148,9 @@ local function frame(_, dt)
   if db.shake and not cam and not E.quiet and T.Shook(shake, px, now) and not ring.find then ring:Find(now) end
   if not vis and not ring.find then return end
   if vis then
-    if turned > .15 and db.show ~= "held" then ring:Dim(db.cam and .45 or 0) else ring:Dim(1) end
-    if E.quiet then ring:Dim(0) end
+    if E.quiet then ring:Dim(0)
+    elseif turned > .15 and db.show ~= "held" then ring:Dim(db.cam and .45 or 0)
+    else ring:Dim(1) end
   end
   ring:Tick(px, py, now, dt)
 end
@@ -149,6 +158,7 @@ end
 local function run(on)
   if on == running then return end
   running = on
+  if on then px, py = pointer() turned, shake.x = 0, nil end -- start where the pointer is, also when the camera already turns
   drv:SetScript("OnUpdate", on and frame or nil)
 end
 
@@ -164,7 +174,7 @@ end
 local WHEN = {
   PLAYER_REGEN_DISABLED = function() E.fight = true E.Refresh() end,
   PLAYER_REGEN_ENABLED = function() E.fight = false E.Refresh() end,
-  GLOBAL_MOUSE_DOWN = function() if db.show == "held" and not E.held then E.held = true E.Refresh() end end,
+  GLOBAL_MOUSE_DOWN = function() if db.show == "held" and not E.held then px, py = pointer() E.held = true E.Refresh() end end,
   PLAYER_STARTED_LOOKING = function() E.look = true end,
   PLAYER_STOPPED_LOOKING = function() E.look = false end,
   PLAYER_STARTED_TURNING = function() E.turn = true end,
@@ -184,6 +194,7 @@ function E.Apply()
     if not db.on then return end -- nothing is even built while it is off
     ring = T.NewRing(UIParent, "TOOLTIP")
     E.ring = ring
+    E.Quiet(E.quiet)
   end
   always:UnregisterAllEvents()
   E.look, E.turn = false, false

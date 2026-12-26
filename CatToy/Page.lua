@@ -37,6 +37,7 @@ local function picture(parent)
   st.ring = ring
   -- a small pointer of our own for when your mouse is somewhere else
   local ptr = CreateFrame("Frame", nil, ring.f)
+  st.ptr = ptr
   ptr:SetSize(1, 1) ptr:SetPoint("CENTER")
   ptr:SetFrameLevel(ring.f:GetFrameLevel() + 8)
   local arrow = ptr:CreateTexture(nil, "OVERLAY")
@@ -50,6 +51,9 @@ local function picture(parent)
   function st.Demo(kind)
     local now = GetTime()
     local db = T.db
+    if not db.on then return end
+    st.next = now + 5 -- the picture's own show waits
+    st.stop = nil ring:Stop()
     if kind == "find" then ring:Find(now) return end
     if db.cast then
       if kind == "cast" then ring:Cast("cast", nil, now, 2.5) st.stop = now + 2.5
@@ -72,6 +76,7 @@ local function picture(parent)
   end
   f:SetScript("OnUpdate", function(_, dt)
     local now, db = GetTime(), T.db
+    if not db.on then return end
     local over = f:IsMouseOver()
     if over ~= st.over then
       st.over = over
@@ -90,13 +95,13 @@ local function picture(parent)
       if not db.calm then st.t = st.t + dt end
       x = (P.W - 32) * (.5 + .33 * math.sin(st.t * .8))
       y = PH * (.52 + .24 * math.sin(st.t * 1.7))
-      if now > st.next and db.on then st.next = now + 4 st.Demo("cast") end
+      if now > st.next and db.on then st.Demo("cast") end
     end
     if st.stop and now >= st.stop then st.stop = nil ring:Stop() end
     ring:Dim(st.held and db.show ~= "held" and (db.cam and .45 or 0) or 1)
     ring:Tick(x, y, now, dt)
   end)
-  f:SetScript("OnHide", function() st.over = false T.Engine.Quiet(false) ring:Stop() ring.gcd:Clear() st.stop = nil end)
+  f:SetScript("OnHide", function() st.over = nil T.Engine.Quiet(false) ring:Stop() ring.gcd:Clear() st.stop = nil end)
   f.st = st
   return f
 end

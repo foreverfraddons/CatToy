@@ -6,4 +6,5 @@ ignore:
   - LICENSE
   - tools
   - tests
+  - testing
   - .github

@@ -57,7 +57,7 @@ end
 
 function T.Defaults()
   local db = T.db
-  for k, d in pairs(T.DEF) do if k ~= "mini" and k ~= "miniAngle" then db[k] = d end end
+  for k, d in pairs(T.DEF) do if k ~= "on" and k ~= "mini" and k ~= "miniAngle" then db[k] = d end end
   T.Changed()
 end
 

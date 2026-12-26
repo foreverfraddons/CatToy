@@ -4,14 +4,13 @@
 local _, T = ...
 local floor, max, min, exp, log = math.floor, math.max, math.min, math.exp, math.log
 local PAD = 1.34 -- same numbers as tools/draw_art.py
-local STEP = log(.25 / .0104) / 11
+local STEP = log(.25 / .0104) / 29 -- fine enough that every step of Thickness is a different picture
 local M = {}
 M.__index = M
 
 function T.RingArt(kind, diameter, thick, outline)
   local i = floor(log(max(thick / diameter, .0104) / .0104) / STEP + .5) + 1
-  i = min(12, max(1, i))
-  if kind == "yarn" and i % 2 == 0 then i = i - 1 end
+  i = min(30, max(1, i))
   return string.format("%sRings\\%s_%02d%s", T.MEDIA, kind, i, outline and "o" or "")
 end
 
@@ -71,7 +70,7 @@ function M:Apply(db)
   local r, g, b = T.Color(db)
   local look, s, t, out, op = db.look, db.size, db.thick, db.outline, db.op / 100
   local kind = (look == "yarn" or look == "dash") and look or "plain"
-  local mt = look == "thin" and max(1, t * .47) or look == "feather" and t * .7 or t
+  local mt = look == "thin" and .6 + .4 * t or look == "feather" and t * .7 or t
   self.calm, self.r = db.calm, s / 2
   self.main:SetShown(look ~= "dot")
   self.main:SetTexture(T.RingArt(kind, s, mt, out))
@@ -151,12 +150,15 @@ end
 function M:Show(on)
   if self.shown == on then return end
   self.shown = on
-  self.body:SetShown(on)
+  self.body:SetShown(on and self.a > 0)
   if not on then self.trail:Clear() end
 end
 
 function M:Dim(a)
-  if self.a ~= a then self.a = a self.body:SetAlpha(a) end
+  if self.a == a then return end
+  self.a = a
+  if a > 0 then self.body:SetAlpha(a) end
+  self.body:SetShown(self.shown and a > 0) -- really hidden at 0: the circles don't have to follow alpha
 end
 
 function M:Find(now)
@@ -190,7 +192,7 @@ function M:Tick(x, y, now, dt)
       self.find = nil
       self.p1:Hide() self.p2:Hide()
     elseif self.calm then
-      size(self.p1, 140) self.p1:SetAlpha(1) self.p1:Show()
+      size(self.p1, 140) self.p1:SetAlpha(1) self.p1:Show() self.p2:Hide()
     else
       for i = 1, 2 do
         local p = i == 1 and self.p1 or self.p2

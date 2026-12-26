@@ -3,7 +3,7 @@ import os, struct, numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'CatToy', 'Media')
 N, S = 128, 4                       # file size, supersampling
 PAD = 1.34                          # frame size = ring diameter x PAD (Ring.lua has the same number)
-RATIOS = [0.0104 * (0.25 / 0.0104) ** (i / 11) for i in range(12)]   # thickness / diameter; same formula in Ring.lua
+RATIOS = [0.0104 * (0.25 / 0.0104) ** (i / 29) for i in range(30)]   # thickness / diameter; same formula in Ring.lua
 
 def save(name, rgba):               # 32 bit, not packed, bottom row first
     a = (np.clip(rgba, 0, 1) * 255 + .5).astype(np.uint8)
@@ -46,7 +46,6 @@ def rings():
                 if out: p = over(p, cov(d - o), (0, 0, 0), .6)
                 im = down(over(p, cov(d), (1, 1, 1)))
                 save(f'Rings/{kind}_{i + 1:02d}{"o" if out else ""}', im if out else clear_white(im))
-        if i % 2: continue           # wool: every second thickness is enough
         for out in (0, 1):
             p = blank(x)
             for k, ph, g in ((5, 0, .78), (6, 2, .9), (4, 4, 1)):

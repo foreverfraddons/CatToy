@@ -81,7 +81,8 @@ end
 function L.camera()
   MX, MY = 700, 500 run(5) LOOKING = true MX = 960 run(20) is(E.ring.x, 700, "stays where the pointer comes back") is(E.ring.a, .45)
   T.Set("cam", false) run(20) is(E.ring.a, 0) LOOKING = false run(2) is(E.ring.a, 1) is(E.ring.x, 960)
-  Event("PLAYER_STARTED_LOOKING") MX = 100 run(20) is(E.ring.x, 960) Event("PLAYER_STOPPED_LOOKING")
+  DOWN = true Event("PLAYER_STARTED_LOOKING") MX = 100 run(20) is(E.ring.x, 960) Event("PLAYER_STOPPED_LOOKING") DOWN = false run(1)
+  Event("PLAYER_STARTED_TURNING") MX = 300 run(20) is(E.ring.x, 300, "turning with the keyboard") is(E.ring.a, 1) Event("PLAYER_STOPPED_TURNING")
 end
 local function shake(px, frames) for i = 1, 6 do for _ = 1, frames do MX = MX + (i % 2 == 0 and -px or px) Frame(1 / 60) end end end
 function L.shake()
@@ -91,6 +92,24 @@ function L.shake()
 end
 function L.calm()
   T.Set("look", "feather") T.Set("calm", true) run(30, 9) is(E.ring.trail.live, 0) is(E.ring.sw, 0) E.Find() run(2) is(E.ring.p2.shown, false) is(E.ring.p1.shown, true) run(60) is(E.ring.p1.shown, false)
+end
+function L.starts_where_the_pointer_is()
+  T.Set("shake", false) T.Set("show", "held") MX, MY = 720, 510 DOWN, LOOKING = true, true Event("GLOBAL_MOUSE_DOWN") Frame(.02) is(E.ring.x, 720) is(E.ring.a, 1)
+  DOWN, LOOKING = false, false run(2) MX = 1200 DOWN, LOOKING = true, true Event("GLOBAL_MOUSE_DOWN") Frame(.02) is(E.ring.x, 1200)
+end
+function L.old_channel_does_not_clear_the_new_one()
+  CHAN = { NOW, 3 } Event("UNIT_SPELLCAST_CHANNEL_START", "player", "A", 1, 11) Event("UNIT_SPELLCAST_CHANNEL_START", "player", "B", 1, 12)
+  Event("UNIT_SPELLCAST_CHANNEL_STOP", "player", "A", 1, nil, 11) is(E.ring.kind, "channel") Event("UNIT_SPELLCAST_CHANNEL_STOP", "player", "B", 1, nil, 12) is(E.ring.kind, nil)
+end
+function L.each_thickness_is_different()
+  for _, l in ipairs(T.LOOKS) do if l[1] ~= "dot" then for s = 32, 96, 4 do local was for t = 1, 8 do T.db.look, T.db.size, T.db.thick = l[1], s, t T.Changed()
+    local p = E.ring.main._SetTexture[1] assert(p ~= was, l[1] .. " " .. s .. " " .. t) was = p end end end end
+end
+function L.picture_pointer_comes_back()
+  SlashCmdList.CATTOY("") if not CatToyWindow:IsVisible() then SlashCmdList.CATTOY("") end
+  local st = T.Page.all[1].st OVER = true run(2) is(st.ptr.shown, false) CatToyWindow:Hide() OVER = false SlashCmdList.CATTOY("") run(2) is(st.ptr.shown, true)
+  st.next = 0 run(1) st.Demo("channel") run(150) is(st.ring.kind, "channel", "the demo is left alone") T.Set("on", false) CatToyWindow:Hide()
+  is(Scripts(), 0) SlashCmdList.CATTOY("reset") is(T.db.on, false, "defaults leave it off")
 end
 function L.every_setting_draws()
   for _, l in ipairs(T.LOOKS) do for s = 32, 96, 4 do for t = 1, 8 do T.db.look, T.db.size, T.db.thick, T.db.outline = l[1], s, t, t % 2 == 0 T.Changed()
