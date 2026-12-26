@@ -1,0 +1,211 @@
+-- Cat Toy. Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt.
+-- Ring: one ring with its circles, trail and "here I am" pulse. The mouse has one, the settings picture has one.
+-- The game itself draws the cast and cooldown circles (Cooldown frames), so hidden times in a fight don't matter.
+local _, T = ...
+local floor, max, min, exp, log = math.floor, math.max, math.min, math.exp, math.log
+local PAD = 1.34 -- same numbers as tools/draw_art.py
+local STEP = log(.25 / .0104) / 11
+local M = {}
+M.__index = M
+
+function T.RingArt(kind, diameter, thick, outline)
+  local i = floor(log(max(thick / diameter, .0104) / .0104) / STEP + .5) + 1
+  i = min(12, max(1, i))
+  if kind == "yarn" and i % 2 == 0 then i = i - 1 end
+  return string.format("%sRings\\%s_%02d%s", T.MEDIA, kind, i, outline and "o" or "")
+end
+
+local function smooth(t)
+  if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) t:SetTexelSnappingBias(0) end
+  return t
+end
+
+local function tex(f, layer, sub)
+  local t = smooth(f:CreateTexture(nil, layer, nil, sub))
+  t:SetPoint("CENTER", f, "CENTER")
+  return t
+end
+
+local function circle(f, level)
+  local c = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+  c:ClearAllPoints()
+  c:SetPoint("CENTER", f, "CENTER")
+  c:SetFrameLevel(f:GetFrameLevel() + level)
+  c:EnableMouse(false)
+  c:SetDrawEdge(false)
+  c:SetDrawBling(false)
+  c:SetHideCountdownNumbers(true)
+  c.noCooldownCount = true -- no numbers from cooldown text addons
+  return c
+end
+
+function T.NewRing(parent, strata)
+  local o = setmetatable({ parent = parent, sw = 0, a = 1 }, M)
+  o.trail = T.NewTrail(parent)
+  local f = CreateFrame("Frame", nil, parent)
+  if strata then f:SetFrameStrata(strata) o.trail.f:SetFrameStrata(strata) end
+  f:SetFrameLevel(o.trail.f:GetFrameLevel() + 5)
+  f:SetSize(2, 2)
+  f:EnableMouse(false)
+  o.f = f
+  local body = CreateFrame("Frame", nil, f)
+  body:SetAllPoints(f)
+  body:EnableMouse(false)
+  body:Hide()
+  o.body = body
+  o.glow, o.main = tex(body, "ARTWORK", 0), tex(body, "ARTWORK", 1)
+  o.hang, o.spot = tex(body, "ARTWORK", 2), tex(body, "ARTWORK", 3)
+  o.glow:SetTexture(T.MEDIA .. "glow")
+  o.hang:SetTexture(T.MEDIA .. "hang")
+  o.track = tex(body, "BACKGROUND")
+  o.track:Hide()
+  o.cast, o.gcd = circle(body, 1), circle(body, 2)
+  o.p1, o.p2 = tex(f, "OVERLAY"), tex(f, "OVERLAY")
+  o.p1:Hide() o.p2:Hide()
+  return o
+end
+
+local function size(t, d) t:SetSize(d * PAD, d * PAD) end
+
+function M:Apply(db)
+  local r, g, b = T.Color(db)
+  local look, s, t, out, op = db.look, db.size, db.thick, db.outline, db.op / 100
+  local kind = (look == "yarn" or look == "dash") and look or "plain"
+  local mt = look == "thin" and max(1, t * .47) or look == "feather" and t * .7 or t
+  self.calm, self.r = db.calm, s / 2
+  self.main:SetShown(look ~= "dot")
+  self.main:SetTexture(T.RingArt(kind, s, mt, out))
+  self.main:SetVertexColor(r, g, b, op)
+  size(self.main, s)
+  self.glow:SetShown(look == "dot")
+  self.glow:SetSize(s * .8, s * .8)
+  self.glow:SetVertexColor(r, g, b, op)
+  self.hang:SetShown(look == "feather")
+  self.hang:SetSize(104, 104)
+  self.hang:SetVertexColor(r, g, b, op)
+  self.hang:SetPoint("CENTER", self.f, "CENTER", -.574 * s / 2, -.819 * s / 2)
+  self.hang:SetRotation(0)
+  self.sw, self.swShown = 0, 0
+  local spot = db.dot or look == "thin" or look == "dot"
+  self.spot:SetShown(spot)
+  self.spot:SetTexture(T.MEDIA .. (look == "dot" and "soft" or "dot"))
+  self.spot:SetSize(look == "dot" and 10 or 8, look == "dot" and 10 or 8)
+  if look == "dot" then self.spot:SetVertexColor(1, 1, 1, op) else self.spot:SetVertexColor(r, g, b, op) end
+  -- circles: they keep clear of a thick ring
+  local ct = t + .6
+  local cd = s + 2 * max(8, t + 4)
+  self.castArt = T.RingArt(kind, cd, ct, out)
+  size(self.cast, cd)
+  self.cast:SetSwipeTexture(self.castArt)
+  self:Tint()
+  self.track:SetTexture(T.RingArt("plain", cd, 4.4, false))
+  self.track:SetVertexColor(0, 0, 0, .5)
+  size(self.track, cd)
+  local gd = max(16, s - 2 * max(7, t / 2 + 4))
+  size(self.gcd, gd)
+  self.gcd:SetSwipeTexture(T.RingArt(kind, gd, 2.2, out))
+  self.gcd:SetSwipeColor(1, 1, 1, 1)
+  self.gcd:SetReverse(false)
+  self.p1:SetTexture(T.RingArt("plain", 100, 3, out))
+  self.p2:SetTexture(T.RingArt("plain", 100, 3, out))
+  self.p1:SetVertexColor(r, g, b) self.p2:SetVertexColor(r, g, b)
+  if not db.cast then self:Stop() end
+  if not db.gcd then self.gcd:Clear() end
+  self.trail:Apply(db, r, g, b)
+  self.x = nil
+end
+
+function M:Tint()
+  if self.kind == "channel" then
+    self.cast:SetSwipeColor(.498, .784, .910, 1)
+    self.cast:SetReverse(false)
+  else
+    self.cast:SetSwipeColor(.941, .753, .376, 1)
+    self.cast:SetReverse(true)
+  end
+end
+
+-- kind = "cast" or "channel"; the time comes as the game's own duration object, or as plain numbers
+local function feed(c, obj, start, dur)
+  if obj then c:SetCooldownFromDurationObject(obj) else c:SetCooldown(start, dur) end
+end
+function M:Cast(kind, obj, start, dur)
+  self.kind = kind
+  self:Tint()
+  local ok, err = pcall(feed, self.cast, obj, start, dur)
+  if not ok then T.Err("cast circle", err) self:Stop() return false end
+  self.track:Show()
+  return true
+end
+function M:Stop()
+  self.kind = nil
+  self.cast:Clear()
+  self.track:Hide()
+end
+function M:Cool(obj, start, dur)
+  local ok, err = pcall(feed, self.gcd, obj, start, dur)
+  if not ok then T.Err("cooldown circle", err) self.gcd:Clear() return false end
+  return true
+end
+
+function M:Show(on)
+  if self.shown == on then return end
+  self.shown = on
+  self.body:SetShown(on)
+  if not on then self.trail:Clear() end
+end
+
+function M:Dim(a)
+  if self.a ~= a then self.a = a self.body:SetAlpha(a) end
+end
+
+function M:Find(now)
+  self.find = now
+end
+
+-- once a frame while something shows
+function M:Tick(x, y, now, dt)
+  local moved = x ~= self.x or y ~= self.y
+  local shown = self.shown
+  if moved then
+    self.f:SetPoint("CENTER", self.parent, "BOTTOMLEFT", x, y)
+    if shown then self.trail:Move(x, y, now) end
+  end
+  if shown then
+    self.trail:Fade(now)
+    if not self.calm and self.hang:IsShown() then
+      local v = 0
+      if moved and self.x and dt > 0 then v = max(-1, min(1, (x - self.x) / dt / 700)) end
+      local sw = self.sw + (v - self.sw) * (1 - exp(-7 * dt))
+      if sw < .004 and sw > -.004 then sw = 0 end
+      self.sw = sw
+      if sw ~= self.swShown then self.swShown = sw self.hang:SetRotation(-sw * .9) end
+    end
+  end
+  self.x, self.y = x, y
+  local t = self.find
+  if t then
+    local k = (now - t) / .8
+    if k >= 1 or k < 0 then
+      self.find = nil
+      self.p1:Hide() self.p2:Hide()
+    elseif self.calm then
+      size(self.p1, 140) self.p1:SetAlpha(1) self.p1:Show()
+    else
+      for i = 1, 2 do
+        local p = i == 1 and self.p1 or self.p2
+        local q = max(0, k * 1.25 - (i - 1) * .22)
+        if q < 1 then
+          size(p, 2 * (self.r + 110 * (1 - q) * (1 - q)))
+          p:SetAlpha(.35 + .65 * q)
+          p:Show()
+        else p:Hide() end
+      end
+    end
+  end
+end
+
+-- nothing left to move by itself?
+function M:Resting()
+  return self.trail.live == 0 and not self.find and self.sw == 0
+end

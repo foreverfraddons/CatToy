@@ -1,0 +1,9 @@
+package-as: CatToy
+move-folders:
+  CatToy/CatToy: CatToy
+ignore:
+  - README.md
+  - LICENSE
+  - tools
+  - tests
+  - .github

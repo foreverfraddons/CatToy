@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: Cat Toy
+## Notes: A ring, a trail and your casts, right where your mouse is.
+## Author: Fatedfr
+## Version: 0.1.0
+## SavedVariables: CatToyDB
+## IconTexture: Interface\AddOns\CatToy\Media\icon
+## AddonCompartmentFunc: CatToy_Compartment
+## X-License: All Rights Reserved
+
+Core.lua
+Trail.lua
+Ring.lua
+Engine.lua
+Look.lua
+Page.lua
+Window.lua

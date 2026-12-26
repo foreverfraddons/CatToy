@@ -1,0 +1,131 @@
+-- Cat Toy. Copyright (c) 2026 Fatedfr. All rights reserved. See LICENSE.txt.
+-- Core: settings, saved data, the slash command.
+local ADDON, T = ...
+_G.CatToy = T
+T.version, T.REV = "0.1.0", 1
+T.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
+do -- revision guard of our other addons, when it is there
+  local cc = _G.CommandCenter
+  if type(cc) == "table" and type(cc.ModuleRev) == "function" then pcall(cc.ModuleRev, cc, "CatToy", T.REV) end
+end
+
+-- hidden ("secret") values may only be handed on, never looked at
+local secret = _G.issecretvalue
+function T.Hidden(v) return secret ~= nil and secret(v) and true or false end
+
+T.LOOKS = {
+  { "plain", "Plain", { .878, .659, .498 } },
+  { "thin", "Hairline", { 1, 1, 1 } },
+  { "dash", "Dashes", { .416, .655, .941 } },
+  { "yarn", "Yarn", { .898, .545, .722 } },
+  { "feather", "Feather", { .310, .765, .710 } },
+  { "dot", "Red dot", { 1, .290, .239 } },
+}
+T.COLORS = {
+  { "Copper", { .878, .659, .498 } }, { "White", { 1, 1, 1 } }, { "Blue", { .416, .655, .941 } },
+  { "Rose", { .898, .545, .722 } }, { "Teal", { .310, .765, .710 } }, { "Red", { 1, .290, .239 } },
+}
+
+T.DEF = {
+  on = true, look = "plain", r = .878, g = .659, b = .498, class = false,
+  size = 56, thick = 3, op = 100, outline = true, dot = false,
+  cast = true, gcd = true, show = "always", cam = true,
+  trail = "short", shake = true, calm = false,
+  mini = true, miniAngle = 200,
+}
+T.RANGE = { size = { 32, 96 }, thick = { 1, 8 }, op = { 20, 100 }, r = { 0, 1 }, g = { 0, 1 }, b = { 0, 1 }, miniAngle = { 0, 360 } }
+local ONEOF = {
+  look = { plain = 1, thin = 1, dash = 1, yarn = 1, feather = 1, dot = 1 },
+  show = { always = 1, fight = 1, held = 1 },
+  trail = { off = 1, short = 1, long = 1 },
+}
+
+-- anything odd in the saved file goes back to its default
+function T.Clean(db)
+  if type(db) ~= "table" then db = {} end
+  for k, d in pairs(T.DEF) do
+    local v = db[k]
+    if type(v) ~= type(d) then v = d end
+    local r = T.RANGE[k]
+    if r and not (v >= r[1] and v <= r[2]) then v = d end
+    if ONEOF[k] and not ONEOF[k][v] then v = d end
+    db[k] = v
+  end
+  if type(db.errs) ~= "table" then db.errs = {} end
+  return db
+end
+
+function T.Defaults()
+  local db = T.db
+  for k, d in pairs(T.DEF) do if k ~= "mini" and k ~= "miniAngle" then db[k] = d end end
+  T.Changed()
+end
+
+function T.Color(db)
+  if db.class then
+    local _, class = UnitClass("player")
+    local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+    if c then return c.r, c.g, c.b end
+  end
+  return db.r, db.g, db.b
+end
+
+-- remember each different problem once (ten at most), so it can be read after a fight
+function T.Err(where, msg)
+  local errs = T.db and T.db.errs
+  if not errs then return end
+  msg = where .. ": " .. tostring(msg)
+  for i = 1, #errs do if errs[i].msg == msg then errs[i].n = (errs[i].n or 1) + 1 return end end
+  if #errs < 10 then errs[#errs + 1] = { msg = msg, n = 1, rev = T.REV, fight = InCombatLockdown() and true or false } end
+end
+
+function T.Changed()
+  T.Engine.Apply()
+  if T.Page then T.Page.Refresh() end
+  if T.Window then T.Window.Mini() end
+end
+
+function T.Set(k, v)
+  T.db[k] = v
+  T.Changed()
+end
+
+function T.Print(s)
+  (DEFAULT_CHAT_FRAME or ChatFrame1):AddMessage("|cffe0a87fCat Toy|r: " .. s)
+end
+
+SLASH_CATTOY1 = "/cattoy"
+SlashCmdList.CATTOY = function(msg)
+  msg = strtrim(msg or ""):lower()
+  if not T.db then return end
+  if msg == "on" or msg == "off" then
+    T.Set("on", msg == "on")
+    T.Print(msg == "on" and "on." or "off. Nothing runs until you type /cattoy on.")
+  elseif msg == "find" then
+    T.Engine.Find()
+  elseif msg == "reset" then
+    T.Defaults() T.Print("back to the defaults.")
+  elseif msg == "debug" then
+    T.Engine.Debug()
+  elseif msg == "" then
+    T.Window.Toggle()
+  else
+    T.Print("/cattoy opens the settings. Also: on, off, find, reset, debug.")
+  end
+end
+function _G.CatToy_Compartment() if T.db then T.Window.Toggle() end end
+
+local ev = CreateFrame("Frame")
+ev:RegisterEvent("ADDON_LOADED")
+ev:SetScript("OnEvent", function(self, event, name)
+  if event == "ADDON_LOADED" then
+    if name ~= ADDON then return end
+    self:UnregisterEvent("ADDON_LOADED")
+    CatToyDB = T.Clean(CatToyDB)
+    T.db = CatToyDB
+    if IsLoggedIn and IsLoggedIn() then T.Changed() else self:RegisterEvent("PLAYER_LOGIN") end
+  else
+    self:UnregisterEvent("PLAYER_LOGIN")
+    T.Changed()
+  end
+end)
