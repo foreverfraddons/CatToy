@@ -133,14 +133,29 @@ end
 function L.commands() for _, c in ipairs({ "off", "find", "on", "find", "debug", "what" }) do SlashCmdList.CATTOY(c) end FIGHT = true COOL = { NOW, 1 } CAST = { NOW, 1 } SlashCmdList.CATTOY("debug") end
 function L.minimap() CatToyMinimapButton.scripts.OnClick(nil, "RightButton") is(T.db.on, false) CatToyMinimapButton.scripts.OnDragStart(CatToyMinimapButton) Frame(.1) CatToyMinimapButton.scripts.OnDragStop(CatToyMinimapButton) end
 
-function L.fight_colour()
-  local function c() local v = E.ring.main._SetVertexColor return v[1], v[2], v[3] end
-  local r = c() is(r, T.DEF.r) Event("PLAYER_REGEN_DISABLED") is((c()), T.DEF.r, "off: no change")
-  Event("PLAYER_REGEN_ENABLED") T.db.fightColor, T.db.fr, T.db.fg, T.db.fb = true, 0, .5, 1 T.Changed() is((c()), T.DEF.r)
-  CAST = { NOW, 2 } Event("UNIT_SPELLCAST_START", "player", "A") T.Set("trail", "long") run(20, 9) local live = E.ring.trail.live
-  FIGHT = true Event("PLAYER_REGEN_DISABLED") is((c()), 0) is(E.ring.kind, "cast", "the cast goes on") is(E.ring.trail.live, live, "the trail goes on")
-  T.Changed() is((c()), 0, "a changed setting in a fight keeps it") FIGHT = false Event("PLAYER_REGEN_ENABLED") is((c()), T.DEF.r)
-  is(T.Clean({ fr = 7, fightColor = "x" }).fr, 1) is(#T.db.errs, 0)
+function L.circle_colours()
+  local function sw(c) local v = c._SetSwipeColor return v[1], v[2], v[3] end
+  local R = E.ring
+  is((sw(R.cast)), T.DEF.cr) T.db.cr, T.db.cg, T.db.cb = 0, .5, 1 T.Changed() is((sw(R.cast)), 0, "its own colour") FIGHT = true Event("PLAYER_REGEN_DISABLED") is((sw(R.cast)), 0, "the same in a fight") FIGHT = false Event("PLAYER_REGEN_ENABLED")
+  T.Set("castHow", "ring") is((sw(R.cast)), T.DEF.r) T.Set("castHow", "spell") R:Cast("cast", nil, NOW, 2, 135812) local a, _, c = sw(R.cast) assert(a > .6 and a > c + .2, "fire is warm: " .. a .. " " .. c)
+  R:Cast("cast", nil, NOW, 2, 135846) local a2, _, c2 = sw(R.cast) assert(c2 > a2, "frost is blue: " .. a2 .. " " .. c2) R:Cast("channel", nil, NOW, 2, 1) is((sw(R.cast)), 0, "unknown: the chosen colour")
+  T.Set("coolHow", "spell") R:Spell(135812) assert((sw(R.gcd)) > .6) T.Set("coolHow", "own") is((sw(R.gcd)), 1)
+  is(T.Clean({ cr = 7, castHow = "x", fightColor = true, fr = 1 }).cr, T.DEF.cr) is(T.Clean({ fightColor = true }).fightColor, nil) is(#T.db.errs, 0)
+end
+function L.laser_pointer()
+  T.db.r, T.db.g, T.db.b = 0, 1, 0 T.Set("look", "dot") local R = E.ring
+  for _, h in ipairs(T.SHAPES) do T.Set("shape", h[1]) for _, hot in ipairs({ true, false }) do T.Set("hot", hot) local v = R.spot._SetVertexColor is(v[1], 0, "never white") is(v[2], 1) end end
+  T.Set("laser", 4) assert(R.spot:GetWidth() <= 5) T.Set("halo", false) is(R.glow.shown, false) T.Set("halo", true) is(R.glow.shown, true) is(R.main.shown, false)
+  for _, z in ipairs({ 10, 12, 20, 96 }) do T.Set("look", "plain") T.Set("size", z) run(3, 2) end for _, z in ipairs({ 40, 200 }) do T.Set("castSize", z) end is(#T.db.errs, 0)
+end
+function L.click_reacts()
+  local R = E.ring
+  for _, how in ipairs({ "ripple", "squeeze", "burst" }) do for _, look in ipairs({ "plain", "dot" }) do
+    T.Set("look", look) T.Set("click", how) local w = R.spot:GetWidth() Event("GLOBAL_MOUSE_DOWN", "LeftButton") assert(R.hit, how) run(4)
+    if how == "ripple" then is(R.wave.shown, true) elseif how == "burst" then is(R.sparks[3].shown, true) else assert(R.spot:GetWidth() < w) end
+    run(60) is(R.hit, nil) is(R.wave.shown, false) is(R.sparks[3].shown, false) assert(math.abs(R.spot:GetWidth() - w) < .01)
+  end end
+  T.Set("click", "off") Event("GLOBAL_MOUSE_DOWN", "LeftButton") is(R.hit, nil) is(#T.db.errs, 0)
 end
 function L.one_button_with_the_collective()
   _G.TheCollectiveHub = { collective = true } T.Changed() is(CatToyMinimapButton:IsVisible(), false) _G.TheCollectiveHub = nil T.Changed() is(CatToyMinimapButton:IsVisible(), true)

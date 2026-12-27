@@ -72,11 +72,12 @@ end
 local guid, bar -- which cast, which channel
 local function timed(kind, durFn, infoFn)
   local obj = durFn and durFn("player")
-  if obj then return ring:Cast(kind, obj) end
+  local _, icon, st, en
+  if infoFn then _, _, icon, st, en = infoFn("player") end
+  if obj then return ring:Cast(kind, obj, nil, nil, icon) end
   if not infoFn then return false end
-  local _, _, _, st, en = infoFn("player")
   if T.Hidden(st) or T.Hidden(en) or not st or not en then return false end
-  return ring:Cast(kind, nil, st / 1000, (en - st) / 1000)
+  return ring:Cast(kind, nil, st / 1000, (en - st) / 1000, icon)
 end
 local function cast() return timed("cast", UnitCastingDuration, UnitCastingInfo) end
 local function channel() return timed("channel", UnitChannelDuration, UnitChannelInfo) end
@@ -104,6 +105,14 @@ local SPELL = {
 }
 local function over(_, id) if ring.kind == "cast" and mine(id) then guid = nil ring:Stop() end end
 SPELL.UNIT_SPELLCAST_STOP = over
+-- an instant spell colours the cooldown circle
+SPELL.UNIT_SPELLCAST_SUCCEEDED = function(_, _, id)
+  if db.coolHow ~= "spell" or ring.kind or T.Hidden(id) or type(id) ~= "number" then return end
+  local ok, known = pcall(C_SpellBook.IsSpellKnown, id)
+  if not ok or T.Hidden(known) or not known then return end -- the many silent spells behind the real one
+  local ok2, icon = pcall(C_Spell.GetSpellTexture, id)
+  if ok2 and icon then ring:Spell(icon) end
+end
 SPELL.UNIT_SPELLCAST_INTERRUPTED = over
 -- FAILED also comes for a second key pressed during a cast; only the shown cast counts
 SPELL.UNIT_SPELLCAST_FAILED = function(_, id) if not T.Hidden(id) and not T.Hidden(guid) and guid ~= nil and id == guid then over(_, id) end end
@@ -115,6 +124,7 @@ local function listen(on)
   spells:UnregisterAllEvents()
   if not on then return end
   if db.gcd then spells:RegisterEvent("SPELL_UPDATE_COOLDOWN") E.ReadCool() end
+  if db.gcd and not db.cast and db.coolHow == "spell" then pcall(spells.RegisterUnitEvent, spells, "UNIT_SPELLCAST_SUCCEEDED", "player") end
   if db.cast then
     for e in pairs(SPELL) do if e ~= "SPELL_UPDATE_COOLDOWN" then pcall(spells.RegisterUnitEvent, spells, e, "player") end end
     E.ReadCast()
@@ -165,7 +175,6 @@ end
 function E.Refresh()
   local vis = T.Visible(db, E.fight, E.held)
   E.vis = vis
-  ring:Fight(E.fight, db)
   ring:Show(vis)
   listen(vis and (db.cast or db.gcd))
   run(db.on and (vis or db.shake or ring.find ~= nil))
@@ -175,7 +184,10 @@ end
 local WHEN = {
   PLAYER_REGEN_DISABLED = function() E.fight = true E.Refresh() end,
   PLAYER_REGEN_ENABLED = function() E.fight = false E.Refresh() end,
-  GLOBAL_MOUSE_DOWN = function() if db.show == "held" and not E.held then px, py = pointer() E.held = true E.Refresh() end end,
+  GLOBAL_MOUSE_DOWN = function()
+    if db.show == "held" and not E.held then px, py = pointer() E.held = true E.Refresh() end
+    if db.click ~= "off" and E.vis and not E.quiet then ring:Click(GetTime()) end
+  end,
   PLAYER_STARTED_LOOKING = function() E.look = true end,
   PLAYER_STOPPED_LOOKING = function() E.look = false end,
   PLAYER_STARTED_TURNING = function() E.turn = true end,
@@ -204,9 +216,8 @@ function E.Apply()
     E.fight = InCombatLockdown() and true or false
     if db.show ~= "held" then E.held = false end
     for e in pairs(WHEN) do
-      if e ~= "GLOBAL_MOUSE_DOWN" or db.show == "held" then pcall(always.RegisterEvent, always, e) end
+      if e ~= "GLOBAL_MOUSE_DOWN" or db.show == "held" or db.click ~= "off" then pcall(always.RegisterEvent, always, e) end
     end
-    ring.fight = E.fight
     ring:Apply(db)
   else
     ring.find = nil

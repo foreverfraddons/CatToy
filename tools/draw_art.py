@@ -111,6 +111,31 @@ def small():
     for i, f in enumerate((.62 + .11 * np.sin(X * 11) + .05 * np.sin(X * 23 + 1), .40 + .06 * np.sin(X * 6 + 2), .17 + .04 * np.sin(X * 5 + 4))):
         save(f'hill{i + 1}', clear_white(down(over(blank(x), np.clip(.5 - (Y - f) * h * S, 0, 1), (1, 1, 1)))))
 
+def lasers():                        # the shapes of the laser pointer, with and without a white-hot middle
+    x, y = grid(64); r = np.hypot(x, y)
+    def poly(pts): 
+        pts = np.array(pts, float); n = len(pts)
+        return np.min([line(x, y, pts[i], pts[(i + 1) % n], 0) for i in range(n)], 0) * np.where(inside(x, y, pts), -1, 1)
+    el = lambda cx, cy, a, b: (np.hypot((x - cx) / a, (y - cy) / b) - 1) * min(a, b)
+    star = [((24 if i % 2 == 0 else 10.5) * np.sin(i * np.pi / 5), (24 if i % 2 == 0 else 10.5) * np.cos(i * np.pi / 5)) for i in range(10)]
+    th = np.linspace(0, 2 * np.pi, 60, endpoint=False)
+    heart = np.stack([16 * np.sin(th) ** 3, 13 * np.cos(th) - 5 * np.cos(2 * th) - 2 * np.cos(3 * th) - np.cos(4 * th)], 1) * 1.45 + (0, 3)
+    shapes = {
+        'dot': r - 22, 'ring': np.abs(r - 20) - 3.4,
+        'cross': np.minimum(np.maximum(np.abs(x) - 3, np.abs(y) - 24), np.maximum(np.abs(y) - 3, np.abs(x) - 24)),
+        'star': poly(star) - 1.5, 'heart': poly(heart),
+        'paw': np.min([el(0, -9, 14, 11), el(-17, 4, 5.5, 7.5), el(-7, 15, 5.5, 8), el(7, 15, 5.5, 8), el(17, 4, 5.5, 7.5)], 0),
+        'fish': np.maximum(np.minimum(el(-5, 0, 17, 11), poly([(8, 0), (25, 13), (20, 0), (25, -13)])), 2.6 - np.hypot(x + 14, y - 2)),
+        'mouse': np.minimum(np.minimum(el(-2, -3, 17, 11), el(-9, 9, 6.5, 6.5)), np.min([line(x, y, (13 + i * 1.6, -6 + 6 * np.sin(i * .55)), (14.6 + i * 1.6, -6 + 6 * np.sin(i * .55 + .55)), 3) for i in range(9)], 0)),
+        'bolt': poly([(5, 26), (-14, -3), (-2, -3), (-6, -26), (14, 5), (2, 5)]),
+        'smile': np.maximum(np.maximum(r - 24, 3.6 - np.hypot(np.abs(x) - 9, y - 7)), -(np.maximum(np.abs(np.hypot(x, y + 1) - 13) - 2, y + 4)))}
+    for k, d in shapes.items():
+        save('Laser/' + k, clear_white(down(over(blank(x), cov(d), (1, 1, 1)))))
+    # hot: the middle is solid, its rim half see-through, so the colour burns brightest inside
+    for k, d in shapes.items():
+        c = cov(d) * np.clip(.45 + -d / 7, 0, 1)
+        save('Laser/' + k + '_hot', clear_white(down(over(blank(x), c, (1, 1, 1)))))
+
 def icon():
     x, y = grid(64); r = np.hypot(x + 3, y - 3)
     p = blank(x); wool, dark = (.89, .55, .72), (.10, .07, .06)
@@ -129,5 +154,5 @@ def icon():
     save('icon', down(p))
 
 if __name__ == '__main__':
-    os.makedirs(os.path.join(OUT, 'Rings'), exist_ok=True)
-    rings(); small(); icon()
+    os.makedirs(os.path.join(OUT, 'Rings'), exist_ok=True); os.makedirs(os.path.join(OUT, 'Laser'), exist_ok=True)
+    lasers(); rings(); small(); icon()

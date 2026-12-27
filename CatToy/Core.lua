@@ -2,7 +2,7 @@
 -- Core: settings, saved data, the slash command.
 local ADDON, T = ...
 _G.CatToy = T
-T.version, T.REV = "0.2.0", 2
+T.version, T.REV = "0.3.0", 3
 T.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 do -- revision guard of our other addons, when it is there
   local cc = _G.CommandCenter
@@ -19,8 +19,10 @@ T.LOOKS = {
   { "dash", "Dashes", { .416, .655, .941 } },
   { "yarn", "Yarn", { .898, .545, .722 } },
   { "feather", "Feather", { .310, .765, .710 } },
-  { "dot", "Red dot", { 1, .290, .239 } },
+  { "dot", "Laser pointer", { 1, .290, .239 } },
 }
+-- the shapes a laser pointer can draw
+T.SHAPES = { { "dot", "Dot" }, { "ring", "Circle" }, { "cross", "Cross" }, { "star", "Star" }, { "heart", "Heart" }, { "paw", "Paw" }, { "fish", "Fish" }, { "mouse", "Mouse" }, { "bolt", "Lightning" }, { "smile", "Smile" } }
 T.COLORS = {
   { "Copper", { .878, .659, .498 } }, { "White", { 1, 1, 1 } }, { "Blue", { .416, .655, .941 } },
   { "Rose", { .898, .545, .722 } }, { "Teal", { .310, .765, .710 } }, { "Red", { 1, .290, .239 } },
@@ -28,15 +30,18 @@ T.COLORS = {
 
 T.DEF = {
   on = true, look = "plain", r = .878, g = .659, b = .498, class = false,
-  fightColor = false, fr = 1, fg = .290, fb = .239,
+  castHow = "own", cr = .941, cg = .753, cb = .376, coolHow = "own", gr = 1, gg = 1, gb = 1, castSize = 100,
+  shape = "dot", laser = 12, halo = true, hot = false, click = "ripple",
   size = 56, thick = 3, op = 100, outline = true, dot = false,
   cast = true, gcd = true, show = "always", cam = true,
   trail = "short", shake = true, calm = false,
   mini = true, miniAngle = 200,
 }
-T.RANGE = { size = { 32, 96 }, thick = { 1, 8 }, op = { 20, 100 }, r = { 0, 1 }, g = { 0, 1 }, b = { 0, 1 }, fr = { 0, 1 }, fg = { 0, 1 }, fb = { 0, 1 }, miniAngle = { 0, 360 } }
+T.RANGE = { size = { 10, 96 }, thick = { 1, 8 }, op = { 20, 100 }, r = { 0, 1 }, g = { 0, 1 }, b = { 0, 1 }, cr = { 0, 1 }, cg = { 0, 1 }, cb = { 0, 1 }, gr = { 0, 1 }, gg = { 0, 1 }, gb = { 0, 1 }, castSize = { 40, 200 }, laser = { 4, 64 }, miniAngle = { 0, 360 } }
 local ONEOF = {
   look = { plain = 1, thin = 1, dash = 1, yarn = 1, feather = 1, dot = 1 },
+  castHow = { own = 1, ring = 1, spell = 1 }, coolHow = { own = 1, ring = 1, spell = 1 }, click = { off = 1, ripple = 1, squeeze = 1, burst = 1 },
+  shape = { dot = 1, ring = 1, cross = 1, star = 1, heart = 1, paw = 1, fish = 1, mouse = 1, bolt = 1, smile = 1 },
   show = { always = 1, fight = 1, held = 1 },
   trail = { off = 1, short = 1, long = 1 },
 }
@@ -44,6 +49,7 @@ local ONEOF = {
 -- anything odd in the saved file goes back to its default
 function T.Clean(db)
   if type(db) ~= "table" then db = {} end
+  db.fightColor, db.fr, db.fg, db.fb = nil, nil, nil, nil          -- (0.2.0 had a colour only for fights)
   for k, d in pairs(T.DEF) do
     local v = db[k]
     if type(v) ~= type(d) then v = d end
@@ -62,15 +68,23 @@ function T.Defaults()
   T.Changed()
 end
 
--- fight: in a fight the ring can wear a colour of its own
-function T.Color(db, fight)
-  if fight and db.fightColor then return db.fr, db.fg, db.fb end
+function T.Color(db)
   if db.class then
     local _, class = UnitClass("player")
     local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if c then return c.r, c.g, c.b end
   end
   return db.r, db.g, db.b
+end
+
+-- the colour of a circle. what: "cast" or "cool"; icon: the picture of the spell, when there is one
+function T.CircleColor(db, what, icon)
+  local cast = what == "cast"
+  local how = cast and db.castHow or not cast and db.coolHow
+  if how == "ring" then return T.Color(db) end
+  if how == "spell" then local r, g, b = T.SpellColor(icon) if r then return r, g, b end end
+  if cast then return db.cr, db.cg, db.cb end
+  return db.gr, db.gg, db.gb
 end
 
 -- remember each different problem once (ten at most), so it can be read after a fight

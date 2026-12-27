@@ -2,9 +2,9 @@
 -- Page: the settings themselves. T.Page.Build(parent) fills any frame of W x H, so another window can show them too.
 local _, T = ...
 local K, C = T.K, T.K.C
-local P = { W = 800, H = 478, all = {} }
+local P = { W = 800, H = 572, all = {} }
 T.Page = P
-local PH = 150 -- height of the picture
+local PH = 130 -- height of the picture
 local SCENES = {
   { "Forest", { .302, .420, .439 }, { .247, .357, .376 }, { .196, .290, .302 }, { .157, .231, .231 } },
   { "Snow", { .788, .847, .871 }, { .875, .914, .925 }, { .933, .953, .957 }, { 1, 1, 1 } },
@@ -48,6 +48,7 @@ local function picture(parent)
   hint:SetPoint("BOTTOMLEFT", 8, 8)
   hint:SetShadowColor(0, 0, 0, 1) hint:SetShadowOffset(1, -1)
 
+  st.spells = { 135812, 135846, 136048, 136197, 135920 } -- fire, frost, nature, shadow, holy
   function st.Demo(kind)
     local now = GetTime()
     local db = T.db
@@ -55,11 +56,14 @@ local function picture(parent)
     st.next = now + 5 -- the picture's own show waits
     st.stop = nil ring:Stop()
     if kind == "find" then ring:Find(now) return end
+    if kind == "click" then ring:Click(now) return end
+    st.n = (st.n or 0) % #st.spells + 1
+    local pic = st.spells[st.n] -- another spell each time, so "like the spell" can be seen
     if db.cast then
-      if kind == "cast" then ring:Cast("cast", nil, now, 2.5) st.stop = now + 2.5
-      elseif kind == "channel" then ring:Cast("channel", nil, now, 3) st.stop = now + 3 end
+      if kind == "cast" then ring:Cast("cast", nil, now, 2.5, pic) st.stop = now + 2.5
+      elseif kind == "channel" then ring:Cast("channel", nil, now, 3, pic) st.stop = now + 3 end
     end
-    if db.gcd then ring:Cool(nil, now, 1.5) end
+    if db.gcd then ring:Spell(pic) ring:Cool(nil, now, 1.5) end
   end
   function st.Hint()
     local db, s = T.db, nil
@@ -70,7 +74,6 @@ local function picture(parent)
     hint:SetText(s)
   end
   function st.Apply()
-    ring.fight = st.fight
     ring:Apply(T.db)
     ring:Show(T.Visible(T.db, st.fight, st.held))
     st.Hint()
@@ -92,6 +95,9 @@ local function picture(parent)
       x, y = GetCursorPosition()
       x, y = x / s - f:GetLeft(), y / s - f:GetBottom()
       if db.shake and db.on and T.Shook(st.shake, x, now) then ring:Find(now) end
+      local down = IsMouseButtonDown() and true or false
+      if down and not st.down then ring:Click(now) end
+      st.down = down
     else
       if not db.calm then st.t = st.t + dt end
       x = (P.W - 32) * (.5 + .33 * math.sin(st.t * .8))
@@ -136,12 +142,13 @@ function P.Build(parent)
     x = x + w + 6
     return b
   end
+  tryb("Click", 54, function() st.Demo("click") end)
   tryb("Cast", 54, function() st.Demo("cast") end)
-  tryb("Instant spell", 92, function() st.Demo("instant") end)
+  tryb("Instant spell", 88, function() st.Demo("instant") end)
   tryb("Channel", 68, function() st.Demo("channel") end)
-  tryb("Find my mouse", 104, function() st.Demo("find") end)
+  tryb("Find my mouse", 98, function() st.Demo("find") end)
   tryb("In a fight", 76, function() st.fight = not st.fight P.Refresh() end, function() return st.fight end)
-  tryb("Mouse button held", 124, function() st.held = not st.held P.Refresh() end, function() return st.held end)
+  tryb("Button held", 84, function() st.held = not st.held P.Refresh() end, function() return st.held end)
   for i = #SCENES, 1, -1 do
     local b = CreateFrame("Button", nil, page)
     b:SetSize(26, 26)
@@ -169,7 +176,7 @@ function P.Build(parent)
     local t = b:CreateTexture(nil, "ARTWORK")
     t:SetPoint("CENTER", b, "LEFT", 25, 0)
     local k = l[1]
-    if k == "dot" then t:SetTexture(T.MEDIA .. "soft") t:SetSize(16, 16)
+    if k == "dot" then t:SetTexture(T.MEDIA .. "Laser\\paw") t:SetSize(26, 26)
     elseif k == "feather" then t:SetTexture(T.MEDIA .. "feather") t:SetSize(34, 34)
     else t:SetTexture(T.RingArt((k == "yarn" or k == "dash") and k or "plain", 28, k == "thin" and 1 or 2.4, false)) t:SetSize(28 * 1.34, 28 * 1.34) end
     t:SetVertexColor(l[3][1], l[3][2], l[3][3])
@@ -198,69 +205,96 @@ function P.Build(parent)
   end
   local function switch(k, label) return put(add(K.Switch(page, label, get(k), set(k)))) end
 
-  start(1)
-  put(K.Head(page, "Ring"))
-  put(add(K.Step(page, "Size", get("size"), set("size"), 4, 32, 96)))
-  put(add(K.Step(page, "Thickness", get("thick"), set("thick"), 1, 1, 8)))
-  put(add(K.Step(page, "Opacity", get("op"), set("op"), 10, 20, 100, "%")))
-  local colors = CreateFrame("Frame", nil, page)
-  colors:SetHeight(30)
-  local cl = add(K.Button(colors, "Class", 44, 21, function() T.Set("class", true) end, function() return T.db.class end))
-  cl:SetPoint("RIGHT")
-  for i, c in ipairs(T.COLORS) do
-    local b = CreateFrame("Button", nil, colors)
-    b:SetSize(19, 19)
-    b:SetPoint("RIGHT", cl, "LEFT", -5 - (#T.COLORS - i) * 22, 0)
-    function b:Paint()
-      local db = T.db
-      local on = not db.class and math.abs(db.r - c[2][1]) + math.abs(db.g - c[2][2]) + math.abs(db.b - c[2][3]) < .02
-      K.Box(self, c[2], on and C.gold or C.border)
-    end
-    b:SetScript("OnClick", function()
-      local db = T.db
-      db.class, db.r, db.g, db.b = false, c[2][1], c[2][2], c[2][3]
+  -- two lines: what it follows (buttons at the right), then six colours and any other one. keys: where r, g, b live; how: { setting, own value, { value, label, width }... }
+  local function same(a, b) return math.abs(a - b) < .01 end
+  local function colour(label, keys, how)
+    local f = CreateFrame("Frame", nil, page)
+    f:SetHeight(56)
+    K.Text(f, label, 12):SetPoint("TOPLEFT", 0, -8)
+    local db = function() return T.db end
+    local function own() return how.setting == "class" and not db().class or how.setting ~= "class" and db()[how.setting] == "own" end
+    local function take(r2, g2, b2)
+      local d = db()
+      if how.setting == "class" then d.class = false else d[how.setting] = "own" end
+      d[keys[1]], d[keys[2]], d[keys[3]] = r2, g2, b2
       T.Changed()
+    end
+    local at = 0
+    for n = #how, 1, -1 do
+      local h = how[n]
+      local b = add(K.Button(f, h[2], h[3], 21, function() T.Set(how.setting, h[1]) end, function() return db()[how.setting] == h[1] end))
+      b:SetPoint("TOPRIGHT", -at, -3) at = at + h[3] + 5
+    end
+    for n, c in ipairs(T.COLORS) do
+      local b = CreateFrame("Button", nil, f)
+      b:SetSize(21, 21) b:SetPoint("BOTTOMLEFT", (n - 1) * 26, 5)
+      function b:Paint() local d = db() K.Box(self, c[2], own() and same(d[keys[1]], c[2][1]) and same(d[keys[2]], c[2][2]) and same(d[keys[3]], c[2][3]) and C.gold or C.border) end
+      b:SetScript("OnClick", function() take(c[2][1], c[2][2], c[2][3]) end)
+      add(b)
+    end
+    -- any colour: the game's own colour wheel. The box shows the one in use
+    local any = CreateFrame("Button", nil, f)
+    any:SetSize(74, 21) any:SetPoint("BOTTOMRIGHT", 0, 5)
+    local word = K.Text(any, "Any...", 12, C.text, "CENTER") word:SetPoint("CENTER") word:SetShadowColor(0, 0, 0, 1) word:SetShadowOffset(1, -1)
+    function any:Paint() local d = db() K.Box(self, { d[keys[1]], d[keys[2]], d[keys[3]] }, own() and C.gold or C.border) end
+    any:SetScript("OnClick", function()
+      local p = ColorPickerFrame
+      if not (p and p.SetupColorPickerAndShow) then return end
+      local d = db()
+      local r0, g0, b0, was = d[keys[1]], d[keys[2]], d[keys[3]], d[how.setting]
+      p:SetupColorPickerAndShow({ r = r0, g = g0, b = b0, hasOpacity = false, swatchFunc = function() take(p:GetColorRGB()) end,
+        cancelFunc = function() take(r0, g0, b0) T.Set(how.setting, was) end })
     end)
-    add(b)
+    add(any)
+    local line = f:CreateTexture(nil, "BACKGROUND")
+    line:SetColorTexture(C.line[1], C.line[2], C.line[3], 1) line:SetPoint("BOTTOMLEFT") line:SetPoint("BOTTOMRIGHT") line:SetHeight(1)
+    return put(f)
   end
-  K.Text(colors, "Colour", 12):SetPoint("LEFT")
-  put(colors)
-  switch("outline", "Dark outline")
-  switch("dot", "Centre dot")
+  local function laser() return T.db.look == "dot" end
+
+  start(1)
+  local ringHead = put(K.Head(page, "Ring"))
+  colour("Colour", { "r", "g", "b" }, { setting = "class", { true, "My class", 66 } })
+  put(add(K.Step(page, "Size", function() return T.db[laser() and "laser" or "size"] end, function(v) local k = laser() and "laser" or "size" T.Set(k, math.max(T.RANGE[k][1], math.min(T.RANGE[k][2], v))) end, 2, 4, 96)))
+  put(add(K.Step(page, "Opacity", get("op"), set("op"), 10, 20, 100, "%")))
+  local from = cy
+  local onlyRing, onlyLaser = {}, {}
+  onlyRing[1] = put(add(K.Step(page, "Thickness", get("thick"), set("thick"), 1, 1, 8)))
+  onlyRing[2] = switch("outline", "Dark outline")
+  onlyRing[3] = switch("dot", "Centre dot")
+  cy = from
+  local shapes = CreateFrame("Frame", nil, page)
+  shapes:SetHeight(76)
+  for i, h in ipairs(T.SHAPES) do
+    local b = add(K.Button(shapes, "", 42, 32, function() T.Set("shape", h[1]) end, function() return T.db.shape == h[1] end))
+    b:SetPoint("TOPLEFT", (i - 1) % 5 * 49, -4 - math.floor((i - 1) / 5) * 36)
+    local t = b:CreateTexture(nil, "ARTWORK")
+    t:SetTexture(T.MEDIA .. "Laser\\" .. h[1]) t:SetSize(22, 22) t:SetPoint("CENTER")
+    local paint_ = b.Paint
+    function b:Paint() paint_(self) t:SetVertexColor(T.Color(T.db)) end
+    b:HookScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP") GameTooltip:SetText(h[2]) GameTooltip:Show() end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  onlyLaser[1] = put(shapes)
+  onlyLaser[2] = switch("halo", "Shine around it")
+  onlyLaser[3] = switch("hot", "Brightest in the middle")
 
   start(2)
   put(K.Head(page, "Casting"))
   switch("cast", "Circle for casts and channels")
+  colour("Its colour", { "cr", "cg", "cb" }, { setting = "castHow", { "ring", "Like the ring", 88 }, { "spell", "Like the spell", 88 } })
   switch("gcd", "Circle for the global cooldown")
+  colour("Its colour", { "gr", "gg", "gb" }, { setting = "coolHow", { "ring", "Like the ring", 88 }, { "spell", "Like the spell", 88 } })
+  put(add(K.Step(page, "Size of the circles", get("castSize"), set("castSize"), 10, 40, 200, "%")))
   cy = cy - 12
   put(K.Head(page, "When it shows"))
   choice("show", { { "always", "Always" }, { "fight", "In a fight" }, { "held", "Button held" } })
   switch("cam", "Mark the spot in camera turns")
-  -- the ring's colour while you fight
-  local fight = CreateFrame("Frame", nil, page)
-  fight:SetHeight(30)
-  local same = add(K.Button(fight, "Same", 44, 21, function() T.Set("fightColor", false) end, function() return not T.db.fightColor end))
-  same:SetPoint("RIGHT")
-  for i, c in ipairs(T.COLORS) do
-    local b = CreateFrame("Button", nil, fight)
-    b:SetSize(19, 19)
-    b:SetPoint("RIGHT", same, "LEFT", -5 - (#T.COLORS - i) * 22, 0)
-    function b:Paint()
-      local db = T.db
-      local on = db.fightColor and math.abs(db.fr - c[2][1]) + math.abs(db.fg - c[2][2]) + math.abs(db.fb - c[2][3]) < .02
-      K.Box(self, c[2], on and C.gold or C.border)
-    end
-    b:SetScript("OnClick", function()
-      local db = T.db
-      db.fightColor, db.fr, db.fg, db.fb = true, c[2][1], c[2][2], c[2][3]
-      T.Changed()
-    end)
-    add(b)
-  end
-  K.Text(fight, "In a fight", 12):SetPoint("LEFT")
-  put(fight)
 
   start(3)
+  put(K.Head(page, "When you click"))
+  choice("click", { { "off", "Off" }, { "ripple", "Ripple" }, { "squeeze", "Squeeze" }, { "burst", "Sparks" } })
+  cy = cy - 12
   put(K.Head(page, "Trail"))
   choice("trail", { { "off", "Off" }, { "short", "Short" }, { "long", "Long" } })
   cy = cy - 12
@@ -279,6 +313,9 @@ function P.Build(parent)
   function page.Refresh()
     if not page:IsVisible() then return end
     st.Apply()
+    local l = laser()
+    ringHead.text:SetText(l and "Laser pointer" or "Ring")
+    for i = 1, 3 do onlyRing[i]:SetShown(not l) onlyLaser[i]:SetShown(l) end
     for i = 1, #paint do paint[i]:Paint() end
   end
   page:SetScript("OnShow", page.Refresh)
