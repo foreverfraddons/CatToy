@@ -150,7 +150,7 @@
   },
   {
    "id": "cattoy-looks",
-   "rev": 1,
+   "rev": 2,
    "kind": "new",
    "priority": 2,
    "version": "0.1.0",
@@ -170,7 +170,7 @@
    "ask": "Which look looks worst, and at what size?",
    "steps": [
     "Open /cattoy and click through the six looks.",
-    "Set the size to 32 and to 96, and the thickness to 1 and to 8.",
+    "Set the size as small and as big as it goes, and the thickness too.",
     "Look at the ring in a bright and in a dark place."
    ],
    "expect": "Every look is clean and round, the circles never lie on top of each other, and the ring is easy to see in both places."
@@ -249,29 +249,73 @@
    "expect": "Nothing of Cat Toy shows while it is off, also after the reload. It comes back with your own settings."
   },
   {
-   "id": "cattoy-fight-colour",
+   "id": "cattoy-circle-colours",
    "rev": 1,
    "kind": "new",
-   "priority": 2,
-   "version": "0.2.0",
-   "added": "2026-12-26",
-   "title": "The ring changes colour in a fight",
-   "needs": "Cat Toy (/cattoy)",
+   "priority": 1,
+   "version": "0.3.1",
+   "added": "2026-12-27",
+   "title": "The casting circle takes the colour you choose",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
    "effort": {
     "minutes": 4,
     "difficulty": 1,
-    "travel": 1,
+    "travel": 0,
     "group": 0
    },
-   "proof": [
-    "fight:2"
-   ],
+   "ask": "Which spells got a colour that does not fit?",
    "steps": [
-    "Type /cattoy and choose a colour next to In a fight.",
-    "Attack a creature.",
-    "Finish the fight."
+    "Open /cattoy and pick a colour under Casting, then cast a spell.",
+    "Choose \"Like the ring\" and cast again.",
+    "Choose \"Like the spell\" and cast spells of different kinds, in and out of a fight."
    ],
-   "expect": "The ring and the trail wear that colour from the first moment of the fight to the last, and your own colour comes back afterwards."
+   "expect": "The circle has your colour, then the colour of the ring, then a colour that fits each spell."
+  },
+  {
+   "id": "cattoy-laser",
+   "rev": 1,
+   "kind": "new",
+   "priority": 1,
+   "version": "0.3.1",
+   "added": "2026-12-27",
+   "title": "The laser pointer",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 4,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "ask": "Did it ever change colour or shape by itself, and what were you doing?",
+   "steps": [
+    "Open /cattoy, choose Laser pointer and click through the ten shapes.",
+    "Pick a colour of your own with \"Any...\" and set the size as small as it goes.",
+    "Play for a few minutes with it."
+   ],
+   "expect": "The pointer always has your colour and shape. It never turns white by itself."
+  },
+  {
+   "id": "cattoy-click",
+   "rev": 1,
+   "kind": "new",
+   "priority": 1,
+   "version": "0.3.1",
+   "added": "2026-12-27",
+   "title": "It reacts when you click",
+   "needs": "Cat Toy installed and switched on (/cattoy)",
+   "effort": {
+    "minutes": 4,
+    "difficulty": 1,
+    "travel": 0,
+    "group": 0
+   },
+   "ask": "Did an effect stay on the screen or show at the wrong spot?",
+   "steps": [
+    "Open /cattoy and try Ripple, Squeeze and Sparks under \"When you click\".",
+    "Click around, also while you walk and in a fight.",
+    "Switch Cat Toy off with a right-click on its minimap button."
+   ],
+   "expect": "Every click shows the effect once and it goes away by itself. Nothing stays on the screen."
   }
  ]
 }
