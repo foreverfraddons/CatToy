@@ -57,7 +57,9 @@ end
 
 function W.Mini()
   if W.onSwitch then W.onSwitch:Paint() end
-  if not T.db.mini or not Minimap then if mini then mini:Hide() end return end
+  -- one button is enough when The Collective shows every addon in its window
+  local hub = _G.TheCollectiveHub
+  if not T.db.mini or not Minimap or type(hub) == "table" and hub.collective then if mini then mini:Hide() end return end
   if not mini then
     mini = CreateFrame("Button", "CatToyMinimapButton", Minimap)
     mini:SetSize(30, 30)

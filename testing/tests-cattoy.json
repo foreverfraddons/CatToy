@@ -247,6 +247,31 @@
     "Reload the game with /reload, then type /cattoy on."
    ],
    "expect": "Nothing of Cat Toy shows while it is off, also after the reload. It comes back with your own settings."
+  },
+  {
+   "id": "cattoy-fight-colour",
+   "rev": 1,
+   "kind": "new",
+   "priority": 2,
+   "version": "0.2.0",
+   "added": "2026-12-26",
+   "title": "The ring changes colour in a fight",
+   "needs": "Cat Toy (/cattoy)",
+   "effort": {
+    "minutes": 4,
+    "difficulty": 1,
+    "travel": 1,
+    "group": 0
+   },
+   "proof": [
+    "fight:2"
+   ],
+   "steps": [
+    "Type /cattoy and choose a colour next to In a fight.",
+    "Attack a creature.",
+    "Finish the fight."
+   ],
+   "expect": "The ring and the trail wear that colour from the first moment of the fight to the last, and your own colour comes back afterwards."
   }
  ]
 }

@@ -2,7 +2,7 @@
 -- Page: the settings themselves. T.Page.Build(parent) fills any frame of W x H, so another window can show them too.
 local _, T = ...
 local K, C = T.K, T.K.C
-local P = { W = 800, H = 470, all = {} }
+local P = { W = 800, H = 478, all = {} }
 T.Page = P
 local PH = 150 -- height of the picture
 local SCENES = {
@@ -70,6 +70,7 @@ local function picture(parent)
     hint:SetText(s)
   end
   function st.Apply()
+    ring.fight = st.fight
     ring:Apply(T.db)
     ring:Show(T.Visible(T.db, st.fight, st.held))
     st.Hint()
@@ -235,6 +236,29 @@ function P.Build(parent)
   put(K.Head(page, "When it shows"))
   choice("show", { { "always", "Always" }, { "fight", "In a fight" }, { "held", "Button held" } })
   switch("cam", "Mark the spot in camera turns")
+  -- the ring's colour while you fight
+  local fight = CreateFrame("Frame", nil, page)
+  fight:SetHeight(30)
+  local same = add(K.Button(fight, "Same", 44, 21, function() T.Set("fightColor", false) end, function() return not T.db.fightColor end))
+  same:SetPoint("RIGHT")
+  for i, c in ipairs(T.COLORS) do
+    local b = CreateFrame("Button", nil, fight)
+    b:SetSize(19, 19)
+    b:SetPoint("RIGHT", same, "LEFT", -5 - (#T.COLORS - i) * 22, 0)
+    function b:Paint()
+      local db = T.db
+      local on = db.fightColor and math.abs(db.fr - c[2][1]) + math.abs(db.fg - c[2][2]) + math.abs(db.fb - c[2][3]) < .02
+      K.Box(self, c[2], on and C.gold or C.border)
+    end
+    b:SetScript("OnClick", function()
+      local db = T.db
+      db.fightColor, db.fr, db.fg, db.fb = true, c[2][1], c[2][2], c[2][3]
+      T.Changed()
+    end)
+    add(b)
+  end
+  K.Text(fight, "In a fight", 12):SetPoint("LEFT")
+  put(fight)
 
   start(3)
   put(K.Head(page, "Trail"))

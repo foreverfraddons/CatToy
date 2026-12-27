@@ -67,7 +67,7 @@ end
 local function size(t, d) t:SetSize(d * PAD, d * PAD) end
 
 function M:Apply(db)
-  local r, g, b = T.Color(db)
+  local r, g, b = T.Color(db, self.fight)
   local look, s, t, out, op = db.look, db.size, db.thick, db.outline, db.op / 100
   local kind = (look == "yarn" or look == "dash") and look or "plain"
   local mt = look == "thin" and .6 + .4 * t or look == "feather" and t * .7 or t
@@ -112,6 +112,22 @@ function M:Apply(db)
   if not db.gcd then self.gcd:Clear() end
   self.trail:Apply(db, r, g, b)
   self.x = nil
+end
+
+-- the fight starts or ends: only the colours change, a cast or a trail that is running goes on
+function M:Fight(on, db)
+  on = on and true or false
+  if self.fight == on then return end
+  self.fight = on
+  if not db.fightColor then return end
+  local r, g, b = T.Color(db, on)
+  local op = db.op / 100
+  self.main:SetVertexColor(r, g, b, op)
+  self.glow:SetVertexColor(r, g, b, op)
+  self.hang:SetVertexColor(r, g, b, op)
+  if db.look ~= "dot" then self.spot:SetVertexColor(r, g, b, op) end
+  self.p1:SetVertexColor(r, g, b) self.p2:SetVertexColor(r, g, b)
+  self.trail:Color(r, g, b)
 end
 
 function M:Tint()

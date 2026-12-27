@@ -133,6 +133,19 @@ end
 function L.commands() for _, c in ipairs({ "off", "find", "on", "find", "debug", "what" }) do SlashCmdList.CATTOY(c) end FIGHT = true COOL = { NOW, 1 } CAST = { NOW, 1 } SlashCmdList.CATTOY("debug") end
 function L.minimap() CatToyMinimapButton.scripts.OnClick(nil, "RightButton") is(T.db.on, false) CatToyMinimapButton.scripts.OnDragStart(CatToyMinimapButton) Frame(.1) CatToyMinimapButton.scripts.OnDragStop(CatToyMinimapButton) end
 
+function L.fight_colour()
+  local function c() local v = E.ring.main._SetVertexColor return v[1], v[2], v[3] end
+  local r = c() is(r, T.DEF.r) Event("PLAYER_REGEN_DISABLED") is((c()), T.DEF.r, "off: no change")
+  Event("PLAYER_REGEN_ENABLED") T.db.fightColor, T.db.fr, T.db.fg, T.db.fb = true, 0, .5, 1 T.Changed() is((c()), T.DEF.r)
+  CAST = { NOW, 2 } Event("UNIT_SPELLCAST_START", "player", "A") T.Set("trail", "long") run(20, 9) local live = E.ring.trail.live
+  FIGHT = true Event("PLAYER_REGEN_DISABLED") is((c()), 0) is(E.ring.kind, "cast", "the cast goes on") is(E.ring.trail.live, live, "the trail goes on")
+  T.Changed() is((c()), 0, "a changed setting in a fight keeps it") FIGHT = false Event("PLAYER_REGEN_ENABLED") is((c()), T.DEF.r)
+  is(T.Clean({ fr = 7, fightColor = "x" }).fr, 1) is(#T.db.errs, 0)
+end
+function L.one_button_with_the_collective()
+  _G.TheCollectiveHub = { collective = true } T.Changed() is(CatToyMinimapButton:IsVisible(), false) _G.TheCollectiveHub = nil T.Changed() is(CatToyMinimapButton:IsVisible(), true)
+end
+
 PATHS = {}
 function RunAll()
   Event("ADDON_LOADED", "CatToy") Event("PLAYER_LOGIN") Event("PLAYER_ENTERING_WORLD")

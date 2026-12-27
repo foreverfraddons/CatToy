@@ -165,6 +165,7 @@ end
 function E.Refresh()
   local vis = T.Visible(db, E.fight, E.held)
   E.vis = vis
+  ring:Fight(E.fight, db)
   ring:Show(vis)
   listen(vis and (db.cast or db.gcd))
   run(db.on and (vis or db.shake or ring.find ~= nil))
@@ -205,6 +206,7 @@ function E.Apply()
     for e in pairs(WHEN) do
       if e ~= "GLOBAL_MOUSE_DOWN" or db.show == "held" then pcall(always.RegisterEvent, always, e) end
     end
+    ring.fight = E.fight
     ring:Apply(db)
   else
     ring.find = nil

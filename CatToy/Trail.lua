@@ -43,6 +43,11 @@ function M:Apply(db, r, g, b)
   self.pool = pool
 end
 
+function M:Color(r, g, b)
+  if not (self.life and self.pool) then return end
+  for i = 1, N do self.pool[i]:SetVertexColor(r, g, b) end -- how faded a piece is (SetAlpha) stays: Fade sets it every frame
+end
+
 function M:Clear()
   if self.live > 0 and self.pool then
     for i = 1, N do self.pool[i]:Hide() self.tt[i] = nil end
