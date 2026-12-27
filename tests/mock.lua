@@ -12,7 +12,7 @@ def("SetTexture SetVertexColor SetColorTexture SetTexelSnappingBias SetSnapToPix
 def("SetText", function(s, t) s.text = tostring(t) end)
 def("SetSize", function(s, w, h) assert(type(w) == "number" and w > 0 and h > 0, "bad size") CALLS = CALLS + 1 s.w, s.h = w, h end)
 def("SetWidth", function(s, w) s.w = w end) def("SetHeight", function(s, h) s.h = h end)
-def("GetHeight", function(s) return s.h or 0 end) def("GetWidth", function(s) return s.w or 0 end)
+def("GetHeight", function(s) return s.h or 0 end) def("GetWidth", function(s) return s.w or 0 end) def("GetSize", function(s) return s.w or 0, s.h or 0 end)
 def("ClearAllPoints", function(s) s.pts = {} end)
 def("SetAllPoints", function(s, to) s.pts = { { "TOPLEFT", to or s.parent, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", to or s.parent, "BOTTOMRIGHT", 0, 0 } } end)
 def("SetPoint", function(s, p, a, b, c, d)

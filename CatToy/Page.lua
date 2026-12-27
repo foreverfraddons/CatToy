@@ -236,7 +236,15 @@ function P.Build(parent)
     local any = CreateFrame("Button", nil, f)
     any:SetSize(74, 21) any:SetPoint("BOTTOMRIGHT", 0, 5)
     local word = K.Text(any, "Any...", 12, C.text, "CENTER") word:SetPoint("CENTER") word:SetShadowColor(0, 0, 0, 1) word:SetShadowOffset(1, -1)
-    function any:Paint() local d = db() K.Box(self, { d[keys[1]], d[keys[2]], d[keys[3]] }, own() and C.gold or C.border) end
+    function any:Paint()
+      local d = db()
+      local r, g, b = d[keys[1]], d[keys[2]], d[keys[3]]
+      if not own() then if keys[1] == "r" then r, g, b = T.Color(d) else r, g, b = T.CircleColor(d, keys[1] == "cr" and "cast" or "cool") end end
+      local dark = r * .3 + g * .59 + b * .11 > .55 -- (readable on any colour)
+      word:SetShadowOffset(dark and 0 or 1, dark and 0 or -1)
+      word:SetTextColor(dark and .07 or 1, dark and .07 or 1, dark and .07 or 1)
+      K.Box(self, { r, g, b }, own() and C.gold or C.border)
+    end
     any:SetScript("OnClick", function()
       local p = ColorPickerFrame
       if not (p and p.SetupColorPickerAndShow) then return end
@@ -255,11 +263,12 @@ function P.Build(parent)
   start(1)
   local ringHead = put(K.Head(page, "Ring"))
   colour("Colour", { "r", "g", "b" }, { setting = "class", { true, "My class", 66 } })
+  local function thickest() return math.max(1, math.min(8, math.floor(T.db.size / 4))) end -- (a small ring has no room for more)
   put(add(K.Step(page, "Size", function() return T.db[laser() and "laser" or "size"] end, function(v) local k = laser() and "laser" or "size" T.Set(k, math.max(T.RANGE[k][1], math.min(T.RANGE[k][2], v))) end, 2, 4, 96)))
   put(add(K.Step(page, "Opacity", get("op"), set("op"), 10, 20, 100, "%")))
   local from = cy
   local onlyRing, onlyLaser = {}, {}
-  onlyRing[1] = put(add(K.Step(page, "Thickness", get("thick"), set("thick"), 1, 1, 8)))
+  onlyRing[1] = put(add(K.Step(page, "Thickness", function() return math.min(T.db.thick, thickest()) end, function(v) T.Set("thick", math.min(v, thickest())) end, 1, 1, 8)))
   onlyRing[2] = switch("outline", "Dark outline")
   onlyRing[3] = switch("dot", "Centre dot")
   cy = from
@@ -309,6 +318,11 @@ function P.Build(parent)
   end)
   calm:HookScript("OnLeave", function() GameTooltip:Hide() end)
   switch("mini", "Button at the minimap")
+  -- the corners of these buttons and boxes; CollectiveUI can set them for all addons at once
+  local corners = add(K.Step(page, "Round corners", get("round"), set("round"), 1, 0, 12))
+  local above = K.Text(page, "Round corners: set in CollectiveUI", 12, C.soft)
+  put(corners)
+  above:SetPoint("LEFT", corners, "LEFT")
 
   function page.Refresh()
     if not page:IsVisible() then return end
@@ -316,7 +330,10 @@ function P.Build(parent)
     local l = laser()
     ringHead.text:SetText(l and "Laser pointer" or "Ring")
     for i = 1, 3 do onlyRing[i]:SetShown(not l) onlyLaser[i]:SetShown(l) end
+    local shared = type(TheCollectiveHub) == "table" and tonumber(TheCollectiveHub.round) ~= nil
+    corners:SetShown(not shared) above:SetShown(shared)
     for i = 1, #paint do paint[i]:Paint() end
+    K.Reround()
   end
   page:SetScript("OnShow", page.Refresh)
   page.st = st

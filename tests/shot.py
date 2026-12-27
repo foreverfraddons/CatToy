@@ -75,9 +75,9 @@ def main(setup, out, box):
                 if path:
                     t = Image.open(os.path.join(ROOT, path.replace('Interface\\AddOns\\', '').replace('\\', '/') + '.tga')).convert('RGBA')
                     if o['_SetTextureSliceMargins']:
-                        r = Image.new('RGBA', (W, H)); m = 8; M = 8 * Z // 2 * 1; M = min(M, W // 2, H // 2)
-                        for (sx, dx) in (((0, 8), (0, M)), ((8, 24), (M, W - M)), ((24, 32), (W - M, W))):
-                            for (sy, dy) in (((0, 8), (0, M)), ((8, 24), (M, H - M)), ((24, 32), (H - M, H))):
+                        r = Image.new('RGBA', (W, H)); m = int(o['_SetTextureSliceMargins'][1]); n = t.size[0]; M = min(m * Z // 2, W // 2, H // 2)
+                        for (sx, dx) in (((0, m), (0, M)), ((m, n - m), (M, W - M)), ((n - m, n), (W - M, W))):
+                            for (sy, dy) in (((0, m), (0, M)), ((m, n - m), (M, H - M)), ((n - m, n), (H - M, H))):
                                 if dx[1] > dx[0] and dy[1] > dy[0]: r.paste(t.crop((sx[0], sy[0], sx[1], sy[1])).resize((dx[1] - dx[0], dy[1] - dy[0])), (dx[0], dy[0]))
                         t = r
                     else: t = t.resize((W, H), Image.LANCZOS)

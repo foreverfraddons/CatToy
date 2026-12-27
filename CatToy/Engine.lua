@@ -90,9 +90,16 @@ local function mine(id) -- does this event belong to the cast we show?
   if T.Hidden(id) or T.Hidden(guid) or guid == nil or id == nil then return true end
   return id == guid
 end
+local function tint(id)
+  local ok, icon = pcall(C_Spell.GetSpellTexture, id)
+  if ok and icon then ring:Spell(icon) end
+end
 local SPELL = {
   SPELL_UPDATE_COOLDOWN = function() E.ReadCool() end,
-  UNIT_SPELLCAST_START = function(_, id) if cast() then guid = id else guid = nil end end,
+  UNIT_SPELLCAST_START = function(_, id, spell)
+    if not db.cast then if not T.Hidden(spell) and type(spell) == "number" then tint(spell) end return end -- (only the cooldown circle is on: its colour)
+    if cast() then guid = id else guid = nil end
+  end,
   UNIT_SPELLCAST_DELAYED = function(_, id) if ring.kind == "cast" and mine(id) then cast() end end,
   UNIT_SPELLCAST_CHANNEL_START = function(_, _, _, b) guid, bar = nil, b channel() end,
   UNIT_SPELLCAST_CHANNEL_UPDATE = function() if ring.kind == "channel" then channel() end end,
@@ -110,8 +117,7 @@ SPELL.UNIT_SPELLCAST_SUCCEEDED = function(_, _, id)
   if db.coolHow ~= "spell" or ring.kind or T.Hidden(id) or type(id) ~= "number" then return end
   local ok, known = pcall(C_SpellBook.IsSpellKnown, id)
   if not ok or T.Hidden(known) or not known then return end -- the many silent spells behind the real one
-  local ok2, icon = pcall(C_Spell.GetSpellTexture, id)
-  if ok2 and icon then ring:Spell(icon) end
+  tint(id)
 end
 SPELL.UNIT_SPELLCAST_INTERRUPTED = over
 -- FAILED also comes for a second key pressed during a cast; only the shown cast counts
@@ -124,7 +130,10 @@ local function listen(on)
   spells:UnregisterAllEvents()
   if not on then return end
   if db.gcd then spells:RegisterEvent("SPELL_UPDATE_COOLDOWN") E.ReadCool() end
-  if db.gcd and not db.cast and db.coolHow == "spell" then pcall(spells.RegisterUnitEvent, spells, "UNIT_SPELLCAST_SUCCEEDED", "player") end
+  if db.gcd and not db.cast and db.coolHow == "spell" then 
+    pcall(spells.RegisterUnitEvent, spells, "UNIT_SPELLCAST_START", "player")
+    pcall(spells.RegisterUnitEvent, spells, "UNIT_SPELLCAST_SUCCEEDED", "player")
+  end
   if db.cast then
     for e in pairs(SPELL) do if e ~= "SPELL_UPDATE_COOLDOWN" then pcall(spells.RegisterUnitEvent, spells, e, "player") end end
     E.ReadCast()

@@ -2,7 +2,7 @@
 -- Core: settings, saved data, the slash command.
 local ADDON, T = ...
 _G.CatToy = T
-T.version, T.REV = "0.3.0", 3
+T.version, T.REV = "0.3.1", 4
 T.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 do -- revision guard of our other addons, when it is there
   local cc = _G.CommandCenter
@@ -32,12 +32,12 @@ T.DEF = {
   on = true, look = "plain", r = .878, g = .659, b = .498, class = false,
   castHow = "own", cr = .941, cg = .753, cb = .376, coolHow = "own", gr = 1, gg = 1, gb = 1, castSize = 100,
   shape = "dot", laser = 12, halo = true, hot = false, click = "ripple",
-  size = 56, thick = 3, op = 100, outline = true, dot = false,
+  round = 5, size = 56, thick = 3, op = 100, outline = true, dot = false,
   cast = true, gcd = true, show = "always", cam = true,
   trail = "short", shake = true, calm = false,
   mini = true, miniAngle = 200,
 }
-T.RANGE = { size = { 10, 96 }, thick = { 1, 8 }, op = { 20, 100 }, r = { 0, 1 }, g = { 0, 1 }, b = { 0, 1 }, cr = { 0, 1 }, cg = { 0, 1 }, cb = { 0, 1 }, gr = { 0, 1 }, gg = { 0, 1 }, gb = { 0, 1 }, castSize = { 40, 200 }, laser = { 4, 64 }, miniAngle = { 0, 360 } }
+T.RANGE = { round = { 0, 12 }, size = { 10, 96 }, thick = { 1, 8 }, op = { 20, 100 }, r = { 0, 1 }, g = { 0, 1 }, b = { 0, 1 }, cr = { 0, 1 }, cg = { 0, 1 }, cb = { 0, 1 }, gr = { 0, 1 }, gg = { 0, 1 }, gb = { 0, 1 }, castSize = { 40, 200 }, laser = { 4, 64 }, miniAngle = { 0, 360 } }
 local ONEOF = {
   look = { plain = 1, thin = 1, dash = 1, yarn = 1, feather = 1, dot = 1 },
   castHow = { own = 1, ring = 1, spell = 1 }, coolHow = { own = 1, ring = 1, spell = 1 }, click = { off = 1, ripple = 1, squeeze = 1, burst = 1 },

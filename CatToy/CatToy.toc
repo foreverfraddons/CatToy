@@ -2,7 +2,7 @@
 ## Title: Cat Toy
 ## Notes: A ring, a trail and your casts, right where your mouse is.
 ## Author: Fatedfr
-## Version: 0.3.0
+## Version: 0.3.1
 ## Group: TheCollective
 ## SavedVariables: CatToyDB
 ## IconTexture: Interface\AddOns\CatToy\Media\icon

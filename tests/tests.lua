@@ -161,6 +161,39 @@ function L.one_button_with_the_collective()
   _G.TheCollectiveHub = { collective = true } T.Changed() is(CatToyMinimapButton:IsVisible(), false) _G.TheCollectiveHub = nil T.Changed() is(CatToyMinimapButton:IsVisible(), true)
 end
 
+function L.click_never_stays()
+  local R = E.ring
+  for _, how in ipairs({ "ripple", "squeeze", "burst" }) do
+    T.Set("click", how) Event("GLOBAL_MOUSE_DOWN", "LeftButton") run(3) assert(R.hit) T.Set("on", false)
+    is(R.hit, nil) is(R.wave.shown, false) for i = 1, 8 do is(R.sparks[i].shown, false) end T.Set("on", true) run(2)
+  end
+  R:Dim(0) R:Click(NOW) is(R.hit, nil, "nothing to react") R:Dim(1) is(#T.db.errs, 0)
+end
+function L.circles_keep_apart()
+  local R = E.ring
+  T.Set("look", "plain") for _, z in ipairs({ 10, 20, 32, 56, 96 }) do for _, k in ipairs({ 40, 60, 100, 200 }) do for _, th in ipairs({ 1, 8 }) do
+    T.Set("size", z) T.Set("castSize", k) T.Set("thick", th) local a, b = R.cast:GetWidth(), R.gcd:GetWidth()
+    assert(math.abs(a - b) >= 8, z .. " " .. k .. " " .. a .. " " .. b) assert(b >= 12)
+  end end end
+  T.Set("thick", 3) T.Set("size", 56) T.Set("castSize", 100) local b = R.gcd:GetWidth() T.Set("castSize", 200) assert(math.abs(R.gcd:GetWidth() - 2 * b) < .01)
+end
+function L.cooldown_colour_from_the_start()
+  local R, was = E.ring, C_Spell.GetSpellTexture
+  C_Spell.GetSpellTexture = function(id) return id end
+  T.Set("cast", false) T.Set("coolHow", "spell") Event("UNIT_SPELLCAST_START", "player", "g", 135846)
+  local v = R.gcd._SetSwipeColor assert(v[3] > v[1], "frost already while it is cast") is(R.kind, nil)
+  C_Spell.GetSpellTexture = was is(#T.db.errs, 0)
+end
+function L.round_corners()
+  if not (CatToyWindow and CatToyWindow.shown) then SlashCmdList.CATTOY("") end
+  local t = CatToyWindow.ctBg
+  local function file() return t.roundIs end
+  T.Set("round", 0) is(file(), "r0") T.Set("round", 12) assert(file() ~= "r0") local own = file()
+  _G.TheCollectiveHub = { round = 0 } T.Page.Refresh() is(file(), "r0") is(T.db.round, 12, "ours is kept")
+  _G.TheCollectiveHub = nil T.Page.Refresh() is(file(), own) is(T.Clean({ round = 40 }).round, 5) is(#T.db.errs, 0)
+  SlashCmdList.CATTOY("")
+end
+
 PATHS = {}
 function RunAll()
   Event("ADDON_LOADED", "CatToy") Event("PLAYER_LOGIN") Event("PLAYER_ENTERING_WORLD")

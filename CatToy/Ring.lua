@@ -115,7 +115,9 @@ function M:Apply(db)
   self.track:SetVertexColor(0, 0, 0, .5)
   size(self.track, cd)
   local gd = base - 2 * max(7, t / 2 + 4)
-  if look == "dot" or gd < 14 then gd = cd + 2 * max(4, t) end -- no room inside a small ring: it goes round the outside
+  local inside = look ~= "dot" and gd >= 14
+  gd = gd * db.castSize / 100
+  if not inside or gd < 12 or cd - gd < 8 then gd = cd + 2 * max(4, t) end -- no room inside: it goes round the outside
   size(self.gcd, gd)
   self.gcd:SetSwipeTexture(T.RingArt(kind, gd, 2.2, out))
   self:Tint()
@@ -149,6 +151,7 @@ local function feed(c, obj, start, dur)
 end
 function M:Cast(kind, obj, start, dur, icon)
   self.kind = kind
+  if T.Hidden(icon) then icon = false end -- (a hidden picture: the chosen colour)
   if icon ~= nil then self.icon, self.last = icon, icon end
   self:Tint()
   local ok, err = pcall(feed, self.cast, obj, start, dur)
@@ -173,7 +176,7 @@ function M:Show(on)
   if self.shown == on then return end
   self.shown = on
   self.body:SetShown(on and self.a > 0)
-  if not on then self.trail:Clear() end
+  if not on then self.trail:Clear() self:ClickEnd() end -- (nothing ticks while hidden: a click must not stay on the screen)
 end
 
 function M:Dim(a)
@@ -186,7 +189,7 @@ end
 local CLICK = { ripple = .38, squeeze = .22, burst = .42 }
 function M:Click(now)
   local how = self.db and self.db.click
-  if not CLICK[how] or not self.shown then return end
+  if not CLICK[how] or not self.shown or self.a <= 0 then return end
   self:ClickEnd()
   self.hit, self.how = now, self.calm and "ripple" or how
 end

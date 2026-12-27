@@ -8,19 +8,38 @@ local C = { bg = hex("131210"), panel = hex("1d1e20"), border = hex("3a3632"), a
   text = hex("ffffff"), soft = hex("a6a6a6"), title = hex("0c0b0a"), sel = hex("342923"), button = hex("ffec78"), off = hex("8a837c"), line = hex("2a2724") }
 K.C = C
 
-local function piece(f, file, layer, sub)
-  local t = f:CreateTexture(nil, layer, nil, sub)
-  t:SetAllPoints(f)
-  t:SetTexture(T.MEDIA .. file)
+-- roundness: 0 (square) to 12, our own or the one CollectiveUI sets for all addons at once
+local round = {}
+function K.Roundness()
+  local hub = type(TheCollectiveHub) == "table" and TheCollectiveHub.round
+  local r = tonumber(hub) or T.db and tonumber(T.db.round) or 5
+  return math.max(0, math.min(12, math.floor(r + 0.5)))
+end
+local function shape(t)
+  local w, h = t:GetSize()
+  local m, r = math.min(w or 0, h or 0), K.Roundness()
+  if m > 0 then r = math.min(r, math.max(0, math.floor(m / 2) - 1)) end
+  local file = round[t] .. r
+  if t.roundIs == file then return end
+  t.roundIs = file
+  t:SetTexture(T.MEDIA .. "Round\\" .. file)
+  local g = math.min(r + 3, 15)
   if t.SetTextureSliceMargins then
-    t:SetTextureSliceMargins(8, 8, 8, 8)
+    t:SetTextureSliceMargins(g, g, g, g)
     if t.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then t:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched) end
   end
+end
+function K.Reround() for t in pairs(round) do shape(t) end end
+local function piece(f, kind, layer, sub)
+  local t = f:CreateTexture(nil, layer, nil, sub)
+  t:SetAllPoints(f)
+  round[t] = kind
+  shape(t)
   return t
 end
 
 function K.Box(f, bg, edge)
-  if not f.ctBg then f.ctBg, f.ctEdge = piece(f, "box", "BACKGROUND", 0), piece(f, "edge", "BORDER", 0) end
+  if not f.ctBg then f.ctBg, f.ctEdge = piece(f, "r", "BACKGROUND", 0), piece(f, "e", "BORDER", 0) end
   f.ctBg:SetVertexColor(bg[1], bg[2], bg[3], 1)
   f.ctEdge:SetVertexColor(edge[1], edge[2], edge[3], 1)
 end

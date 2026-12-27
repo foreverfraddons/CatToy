@@ -100,11 +100,7 @@ def small():
     save('pointer', down(over(over(blank(x), cov(d - 1.1), (.05, .04, .04)), cov(d), (.96, .94, .90))))
     x, y = grid(16)
     save('line', clear_white(down(over(blank(x), np.clip((8 - np.abs(y)) / 3, 0, 1), (1, 1, 1)))))
-    # boxes with small round corners
-    x, y = grid(32)
-    q = np.hypot(np.maximum(np.abs(x) - 12, 0), np.maximum(np.abs(y) - 12, 0)) - 4
-    save('box', clear_white(down(over(blank(x), cov(q), (1, 1, 1)))))
-    save('edge', clear_white(down(over(blank(x), cov(np.abs(q + .5) - .5), (1, 1, 1)))))
+    # (Media/Round: r0-r12 and e0-e12, the boxes with round corners, come from tools/art.py of TheCollective's workshop)
     # hills for the preview, tinted in game
     w, h = 256, 64
     x, y = grid(w, h); X, Y = (x + w / 2) / w, (y + h / 2) / h

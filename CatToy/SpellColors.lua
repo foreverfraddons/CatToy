@@ -22,7 +22,7 @@ local function read()
 end
 -- the colour of a spell's picture, or nothing when we don't know it (or the game hides it)
 function T.SpellColor(icon)
-  if icon == nil or T.Hidden(icon) or type(icon) ~= "number" then return end
+  if T.Hidden(icon) or type(icon) ~= "number" then return end
   if not map then read() end
   local c = map[icon]
   if c then return tonumber(c:sub(1, 2), 16) / 255, tonumber(c:sub(3, 4), 16) / 255, tonumber(c:sub(5, 6), 16) / 255 end
